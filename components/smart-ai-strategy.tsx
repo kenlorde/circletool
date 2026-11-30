@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { runSmartAI, captureSmartAIConfirmation, prepareSmartAIStart, SMART_AI_CONTRACTS, type SmartAIProgress } from '@/lib/smart-ai-runner';
 import { readBotTransactions, type BotTransaction, type SmartAIContractType } from '@/lib/bot-transactions';
 
-export function SmartAIStrategy({ sessionLock, onRunStateChange, onTransaction }: { sessionLock: RefObject<boolean>; onRunStateChange: (running: boolean) => void; onTransaction: (transaction: BotTransaction) => void }) {
+export function SmartAIStrategy({ sessionLock, onRunStateChange, onTransaction: recordTransaction, botName = 'Smart AI', botId = 'smart' }: { botName?: string; botId?: 'smart' | 'staddle' | 'quantum'; sessionLock: RefObject<boolean>; onRunStateChange: (running: boolean) => void; onTransaction: (transaction: BotTransaction) => void }) {
+  const onTransaction = (transaction: BotTransaction) => recordTransaction({ ...transaction, botId });
   const { ws, isConnected, auth, balanceSync } = useDerivWSContext();
   const [group, setGroup] = useState<'rise-fall' | 'over-under' | 'even-odd'>('rise-fall');
   const [contractType, setContractType] = useState<SmartAIContractType>('CALL');
@@ -49,7 +50,7 @@ export function SmartAIStrategy({ sessionLock, onRunStateChange, onTransaction }
   const accountRef = useRef({ ws, accountId: auth.activeAccount?.account_id, authenticated: auth.authState === 'authenticated' && auth.activeAccount?.account_type === 'real', isConnected });
   accountRef.current = { ws, accountId: auth.activeAccount?.account_id, authenticated: auth.authState === 'authenticated' && auth.activeAccount?.account_type === 'real', isConnected };
   const [resetAttempt, setResetAttempt] = useState<string | null>(null);
-  const recoveryKey = auth.activeAccount?.account_id ? 'circletool-under7-pending:' + auth.activeAccount.account_id : null;
+  const recoveryKey = auth.activeAccount?.account_id ? (botId === 'smart' ? 'circletool-under7-pending:' : `circletool-${botId}-pending:`) + auth.activeAccount.account_id : null;
   useEffect(() => {
     setResetAttempt(null);
   }, [ws, recoveryKey, isConnected]);
@@ -86,7 +87,7 @@ export function SmartAIStrategy({ sessionLock, onRunStateChange, onTransaction }
     if (!market.activeSymbol || !selectedContractAvailable) { setProgress(previous => ({ ...previous, message: 'The selected market or direction is not ready. Choose an available market and try again.' })); return; }
     const accountId = auth.activeAccount.account_id;
     const controller = new AbortController();
-    const key = 'circletool-under7-pending:' + accountId;
+    const key = (botId === 'smart' ? 'circletool-under7-pending:' : `circletool-${botId}-pending:`) + accountId;
     session.current = controller; sessionLock.current = true; setBusy(true); onRunStateChange(true);
     try {
       const duration = Number(ticks);
@@ -125,8 +126,8 @@ export function SmartAIStrategy({ sessionLock, onRunStateChange, onTransaction }
     session.current?.abort();
     setProgress(previous => ({ ...previous, message: 'Stopping. A sent purchase or open contract will finish; no next trade.' }));
   }
-  return <section className="space-y-5 rounded-2xl border p-4 sm:p-6" aria-label="Smart AI">
-    <h2 className="text-2xl font-bold">Smart AI · {group === 'rise-fall' ? 'Rise/Fall' : group === 'over-under' ? 'Over/Under' : 'Even/Odd'} bot</h2>
+  return <section className="space-y-5 rounded-2xl border p-4 sm:p-6" aria-label={botName}>
+    <h2 className="text-2xl font-bold">{botName} · {group === 'rise-fall' ? 'Rise/Fall' : group === 'over-under' ? 'Over/Under' : 'Even/Odd'} bot</h2>
     <p className="text-muted-foreground">The bot buys your selected direction every cycle. A win resets the stake; a loss advances the stake list or applies the martingale multiplier. One contract runs at a time.</p>
     <div className="rounded-xl border p-4"><p className="text-sm">Live price: <b>{market.currentTick?.quote ?? '—'}</b> · {directionLabel}{group === 'over-under' ? ` ${prediction}` : ''}</p></div>
     <div className="rounded-xl border p-5 space-y-4">

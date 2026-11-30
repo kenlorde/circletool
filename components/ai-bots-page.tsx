@@ -15,6 +15,8 @@ const bots = [
   { id: 'master', name: 'Master AI', barrier: '7', description: 'Under 7 · winning digits 0–6. Choose your volatility index, ticks, fixed stake and session limits.', ribbon: 'UNDER 7', isNew: false, xml: false },
   { id: 'expert', name: 'Expert AI', barrier: '8', description: 'Under 8 · winning digits 0–7. Choose your volatility index, ticks, fixed stake and session limits.', ribbon: 'NEW', isNew: true, xml: false },
   { id: 'smart', name: 'Smart AI', barrier: '', description: 'Rise/Fall, Over/Under and Even/Odd. Choose your direction, volatility index, stake, ticks and session settings.', ribbon: 'NEW', isNew: true, xml: true },
+  { id: 'staddle', name: 'Staddle AI', barrier: '', description: 'Rise/Fall, Over/Under and Even/Odd. Choose your direction, volatility index, stake, ticks and session settings.', ribbon: 'NEW', isNew: true, xml: true },
+  { id: 'quantum', name: 'Quantum AI', barrier: '', description: 'Rise/Fall, Over/Under and Even/Odd. Choose your direction, volatility index, stake, ticks and session settings.', ribbon: 'NEW', isNew: true, xml: true },
 ] as const;
 type Category = 'all' | 'automated' | 'new';
 export function AIBotsPage() {
@@ -130,7 +132,7 @@ export function AIBotsPage() {
           {view === 'transactions' && <button type="button" className={styles.back} disabled={running || !accountId || !botTransactions.length || botTransactions.some(row => row.status === 'open')} onClick={resetTransactions} title={running ? 'Stop the bot before resetting transactions' : 'Clear this bot’s transaction history and totals'}>Reset</button>}
         </div>
         <div className={styles.views} aria-label="Bot pages"><button aria-pressed={view === 'setup'} onClick={() => setView('setup')}>Bot settings</button><button aria-pressed={view === 'transactions'} onClick={() => setView('transactions')}>Transactions <span>{botTransactions.length}</span></button></div>
-        <div hidden={view !== 'setup'}>{selected.id === 'smart' ? <SmartAIStrategy sessionLock={sessionLock} onRunStateChange={handleRunStateChange} onTransaction={recordTransaction} /> : <SmartAIBot key={selected.id} barrier={selected.barrier} sessionLock={sessionLock} onRunStateChange={handleRunStateChange} onTransaction={recordTransaction} />}</div>
+        <div hidden={view !== 'setup'}>{selected.xml ? <SmartAIStrategy key={selected.id} botName={selected.name} botId={selected.id} sessionLock={sessionLock} onRunStateChange={handleRunStateChange} onTransaction={recordTransaction} /> : <SmartAIBot key={selected.id} barrier={selected.barrier} sessionLock={sessionLock} onRunStateChange={handleRunStateChange} onTransaction={recordTransaction} />}</div>
         {view === 'setup' && <button className={styles.next} onClick={() => setView('transactions')}>Next: Transactions →</button>}
         {view === 'transactions' && <section className={styles.transactions} aria-labelledby="transaction-title">
           <h1 id="transaction-title">{selected.name} transactions</h1>
