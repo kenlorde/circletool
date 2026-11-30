@@ -12,11 +12,11 @@ import { SmartAIStrategy } from './smart-ai-strategy';
 import { botContractLabel, cancelBotTransactionReset, readBotTransactionResetAt, readBotTransactions, resetBotTransactions, saveBotTransaction, scheduleBotTransactionReset, upsertBotTransaction, type BotTransaction } from '@/lib/bot-transactions';
 import styles from './ai-bots-page.module.css';
 const bots = [
+  { id: 'staddle', name: 'Staddle AI', barrier: '', description: 'Rise/Fall, Over/Under and Even/Odd. Choose your direction, volatility index, stake, ticks and session settings.', ribbon: 'NEW', isNew: true, xml: true },
+  { id: 'quantum', name: 'Quantum AI', barrier: '', description: 'Rise/Fall, Over/Under and Even/Odd. Choose your direction, volatility index, stake, ticks and session settings.', ribbon: 'NEW', isNew: true, xml: true },
   { id: 'master', name: 'Master AI', barrier: '7', description: 'Under 7 · winning digits 0–6. Choose your volatility index, ticks, fixed stake and session limits.', ribbon: 'UNDER 7', isNew: false, xml: false },
   { id: 'expert', name: 'Expert AI', barrier: '8', description: 'Under 8 · winning digits 0–7. Choose your volatility index, ticks, fixed stake and session limits.', ribbon: 'NEW', isNew: true, xml: false },
   { id: 'smart', name: 'Smart AI', barrier: '', description: 'Rise/Fall, Over/Under and Even/Odd. Choose your direction, volatility index, stake, ticks and session settings.', ribbon: 'NEW', isNew: true, xml: true },
-  { id: 'staddle', name: 'Staddle AI', barrier: '', description: 'Rise/Fall, Over/Under and Even/Odd. Choose your direction, volatility index, stake, ticks and session settings.', ribbon: 'NEW', isNew: true, xml: true },
-  { id: 'quantum', name: 'Quantum AI', barrier: '', description: 'Rise/Fall, Over/Under and Even/Odd. Choose your direction, volatility index, stake, ticks and session settings.', ribbon: 'NEW', isNew: true, xml: true },
 ] as const;
 type Category = 'all' | 'automated' | 'new';
 export function AIBotsPage() {
