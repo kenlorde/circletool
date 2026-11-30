@@ -50,10 +50,13 @@
 .transactionAmounts span { display:grid; gap:5px; color:#a9b6c3; }.transactionAmounts b { color:#edf5fb; }
 .win,.summary .win,.transactionAmounts .win { color:#54dbae; }.loss,.summary .loss,.transactionAmounts .loss { color:#ff8494; }
 
-.botInterior { border: 4px solid #f3b532; border-radius: 24px; background: linear-gradient(125deg,#fff9e3,#ffe894); color: #202c36; color-scheme: light; --background: #fffaf0; --foreground: #202c36; --muted-foreground: #475569; --border: #a89b77; --input: #a89b77; }
-.botInterior[data-bot-theme="blue"] { border-color:#64a9ff; background:linear-gradient(125deg,#eff6ff,#c2defc); --background:#eff6ff; --border:#8daac8; --input:#8daac8; }
-.botInterior :is(input,select) { background:#fff; color:#202c36; border-color:#8492a3; }
-.botInterior :global(.text-muted-foreground) { color:#475569; }
-.botInterior :global(.text-amber-500) { color:#854d0e; }
-.botInterior :global(.text-red-500) { color:#991b1b; }
-.botInterior :global(.text-green-500) { color:#166534; }
+.matchingCard { color:#f8fafc; background:var(--bot-bg); border-color:var(--bot-accent); }
+.matchingCard[data-bot-id="staddle"] { --bot-bg:#34204e; --bot-accent:#c4a0ff; }
+.matchingCard[data-bot-id="quantum"] { --bot-bg:#123b3c; --bot-accent:#6ee7db; }
+.matchingCard[data-bot-id="master"] { --bot-bg:#172e50; --bot-accent:#93c5fd; }
+.matchingCard[data-bot-id="expert"] { --bot-bg:#452b18; --bot-accent:#fdba74; }
+.matchingCard[data-bot-id="smart"] { --bot-bg:#193a29; --bot-accent:#86efac; }
+.matchingCard p,.matchingCard .cardBottom span { color:#e5e7eb; }
+.matchingCard .ribbon { background:var(--bot-accent); color:#17202a; }
+.matchingCard .cardBottom button { background:var(--bot-accent); color:#17202a; }
+.matchingCard .cardBottom button:hover { background:#fff; color:#17202a; }
