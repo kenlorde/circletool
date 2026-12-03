@@ -11,6 +11,7 @@ const sections = [
   { href: '/multi-ai', title: 'Multi AI', icon: Bot },
   { href: '/copy-trading', title: 'Copy Trading', icon: BriefcaseBusiness },
   { href: '/tick-analysis', title: 'Tick Analysis', icon: Activity },
+  { href: '/meta-trader-5', title: 'Meta Trader 5', icon: Monitor },
   { href: '/charts', title: 'Charts', icon: BarChart3 },
   { href: '/academy', title: 'Academy', icon: BookOpen },
   { href: '/bot-editor', title: 'Bot Builder', icon: FolderOpen },

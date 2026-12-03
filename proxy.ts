@@ -15,4 +15,4 @@ export async function proxy(request: NextRequest) {
   response.headers.set('Cache-Control', 'no-store');
   return response;
 }
-export const config = { matcher: ['/', '/dashboard/:path*', '/bot-editor/:path*', '/smart-ai/:path*', '/copy-trading/:path*', '/charts/:path*', '/reports/:path*', '/tick-analysis/:path*', '/gold-signals/:path*'] };
+export const config = { matcher: ['/', '/dashboard/:path*', '/bot-editor/:path*', '/smart-ai/:path*', '/copy-trading/:path*', '/charts/:path*', '/meta-trader-5/:path*', '/mt5-terminal/:path*', '/reports/:path*', '/tick-analysis/:path*', '/gold-signals/:path*'] };

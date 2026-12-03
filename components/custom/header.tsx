@@ -130,6 +130,7 @@ export function Header({
         <Link href="/multi-ai" className="hidden xl:inline-flex text-sm font-medium hover:underline">Multi AI</Link>
         <Link href="/copy-trading" className="hidden xl:inline-flex text-sm font-medium hover:underline">Copy Trading</Link>
         <Link href="/tick-analysis" className="hidden xl:inline-flex text-sm font-medium hover:underline">Tick Analysis</Link>
+        <Link href="/meta-trader-5" className="hidden xl:inline-flex text-sm font-medium hover:underline">Meta Trader 5</Link>
         <Link href="/charts" className="hidden xl:inline-flex text-sm font-medium hover:underline">Charts</Link>
         <Link href="/academy" className="hidden xl:inline-flex text-sm font-medium hover:underline">Academy</Link>
         <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5 px-2 sm:px-3"><Link href="/install" aria-label="Download Circletool app"><Download size={16} aria-hidden="true" /><span>Download</span></Link></Button>
@@ -231,6 +232,7 @@ export function Header({
           <Link href="/multi-ai" onClick={() => setMobileMenuOpen(false)}>Multi AI</Link>
           <Link href="/copy-trading" onClick={() => setMobileMenuOpen(false)}>Copy Trading</Link>
           <Link href="/tick-analysis" onClick={() => setMobileMenuOpen(false)}>Tick Analysis</Link>
+          <Link href="/meta-trader-5" onClick={() => setMobileMenuOpen(false)}>Meta Trader 5</Link>
           <Link href="/charts" onClick={() => setMobileMenuOpen(false)}>Charts</Link>
           <Link href="/academy" onClick={() => setMobileMenuOpen(false)}>Academy</Link>
           <Link href="/install" onClick={() => setMobileMenuOpen(false)}>Download Circletool app</Link>

@@ -8,6 +8,7 @@ import { useDerivWSContext } from '@/components/custom/deriv-ws-provider';
 import { useLogoSrc } from '@/components/custom/logo-src-provider';
 
 const actions = [
+  { title: 'Meta Trader 5', description: 'Open your practice trading terminal.', emoji: '📈', color: '#007aff', href: '/meta-trader-5', external: false },
   { title: 'Upload Bot', description: 'Upload your XML bot into Circletool.', emoji: '📂', color: '#ff7456', href: '/bot-editor#upload', external: false },
   { title: 'Free Bots', description: 'Explore Circletool’s ready-made Under 7 bot.', emoji: '🤖', color: '#36e987', href: '/smart-ai', external: false },
   { title: 'Bot Editor', description: 'Edit bot fields and XML inside Circletool.', emoji: '🧩', color: '#b68aff', href: '/bot-editor', external: false },
