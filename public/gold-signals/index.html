@@ -93,7 +93,7 @@
             <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">SPOT GOLD</span>
             <span id="live-status-badge" class="flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span id="live-status-text">LIVE FEED</span>
+              <span id="live-status-text">CONNECTING TO DERIV</span>
             </span>
           </div>
           <p class="text-[11px] text-slate-400 hidden sm:block">Multi-Factor Confluence & Quantitative Execution Terminal</p>
@@ -103,28 +103,28 @@
       <!-- Live Price Telemetry -->
       <div class="flex items-center gap-4 sm:gap-6 bg-slate-950/80 border border-slate-800 rounded-lg px-3.5 py-1.5">
         <div>
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Spot Bid / Ask</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Deriv Gold Quote</div>
           <div class="flex items-baseline gap-2">
-            <span id="header-price" class="font-mono text-lg sm:text-xl font-bold text-white">$3,677.60</span>
-            <span id="header-change" class="font-mono text-xs font-semibold text-emerald-400">+14.80 (+0.40%)</span>
+            <span id="header-price" class="font-mono text-lg sm:text-xl font-bold text-white">—</span>
+            <span id="header-change" class="font-mono text-xs font-semibold text-emerald-400">—</span>
           </div>
         </div>
         <div class="hidden md:block h-7 w-px bg-slate-800"></div>
         <div class="hidden md:block">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400">Session High</div>
-          <div id="header-high" class="font-mono text-xs font-semibold text-slate-200">$3,712.20</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Last 24 Bars High</div>
+          <div id="header-high" class="font-mono text-xs font-semibold text-slate-200">—</div>
         </div>
         <div class="hidden md:block">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400">Session Low</div>
-          <div id="header-low" class="font-mono text-xs font-semibold text-slate-200">$3,658.90</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Last 24 Bars Low</div>
+          <div id="header-low" class="font-mono text-xs font-semibold text-slate-200">—</div>
         </div>
         <div class="hidden lg:block">
           <div class="text-[10px] uppercase tracking-wider text-slate-400">ATR (14)</div>
-          <div id="header-atr" class="font-mono text-xs font-semibold text-amber-400">$6.45</div>
+          <div id="header-atr" class="font-mono text-xs font-semibold text-amber-400">—</div>
         </div>
       </div>
 
-      <!-- Market Simulation & Timeframe Controls -->
+      <!-- Live Feed & Timeframe Controls -->
       <div class="flex flex-wrap items-center gap-2">
         <!-- Timeframe Selector -->
         <div class="inline-flex rounded-lg bg-slate-950 p-1 border border-slate-800" role="group" aria-label="Timeframe Selector">
@@ -135,24 +135,14 @@
         </div>
 
         <!-- Market Regime Selector -->
-        <select id="regime-select" aria-label="Market Regime" class="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-medium rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-amber-500">
-          <option value="bullish">Regime: Bullish Trend</option>
-          <option value="bearish">Regime: Bearish Trend</option>
-          <option value="ranging">Regime: Ranging / Consolidation</option>
-          <option value="breakout">Regime: High Volatility Breakout</option>
-        </select>
+        
 
         <!-- Playback Controls -->
         <div class="flex items-center gap-1">
-          <button id="btn-play-pause" type="button" title="Toggle Live Tick Simulation" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700 transition flex items-center gap-1.5">
-            <span id="play-icon">❚❚</span>
-            <span id="play-text" class="hidden sm:inline">Pause</span>
-          </button>
-          <button id="btn-step" type="button" title="Step Forward One Candle" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-400 border border-slate-700 transition">
-            +1 Bar
-          </button>
-          <button id="btn-reset" type="button" title="Generate Fresh Market Scenario" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700 transition">
-            New Data
+          
+          
+          <button id="btn-reset" type="button" title="Reconnect to Deriv gold feed" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700 transition">
+            Reconnect
           </button>
         </div>
       </div>
@@ -160,7 +150,7 @@
   </header>
 
   <!-- Main Workspace Grid -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+  <main style="display:none" class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
 
     <!-- TOP PROMINENT EXECUTION BANNER & TRADE TICKET (Above-the-Fold, Full 12 Columns) -->
     <section aria-label="Active Trade Execution Ticket" class="lg:col-span-12 bg-gradient-to-r from-slate-900 via-slate-900 to-slate-850 border-2 border-amber-500/40 rounded-xl p-3.5 sm:p-4 shadow-2xl shadow-amber-500/5">
@@ -246,7 +236,7 @@
         <div class="flex flex-col sm:flex-row xl:flex-col items-stretch sm:items-center xl:items-end justify-between gap-2 shrink-0 border-t xl:border-t-0 xl:border-l border-slate-800 pt-2.5 xl:pt-0 xl:pl-4">
           <div class="flex items-center gap-1.5">
             <label for="custom-broker-price" class="text-[11px] text-slate-400 whitespace-nowrap">Broker Quote ($):</label>
-            <input type="number" id="custom-broker-price" step="0.10" placeholder="e.g. 3677.60" class="w-28 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-md px-2 py-1 font-mono text-xs text-white focus:outline-none">
+            <input type="number" disabled title="Entry follows the live Deriv quote" id="custom-broker-price" step="0.10" placeholder="e.g. 3677.60" class="w-28 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-md px-2 py-1 font-mono text-xs text-white focus:outline-none">
             <button type="button" id="btn-clear-broker-price" title="Return to Live Feed Price" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 border border-slate-700 hidden">
               Live
             </button>
@@ -317,7 +307,7 @@
             <span class="text-amber-400 font-semibold">XAU/USD</span>
             <span id="chart-tf-label" class="text-slate-400">1H</span>
             <span class="text-slate-600">|</span>
-            <span id="chart-regime-label" class="text-slate-300">Bullish Trend</span>
+            <span id="chart-regime-label" class="text-slate-300">Deriv Gold</span>
           </div>
         </div>
 
@@ -613,7 +603,7 @@
   <footer class="border-t border-slate-800/80 bg-slate-900/60 py-2.5 px-4 sm:px-6 text-[11px] text-slate-400">
     <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
       <p>
-        <strong class="text-amber-400/90">DISCLAIMER:</strong> Simulated XAU/USD price telemetry modeled around ~$3,650–$3,745/oz (or custom user broker quote) is provided strictly for educational, algorithmic testing, and technical analysis demonstration purposes. Not financial advice.
+        <strong class="text-amber-400/90">DISCLAIMER:</strong> Gold quotes and candles come from Deriv’s live market-data feed. Prices may differ from your MT5 broker. Signals are analytical estimates, not guaranteed results. No trades are placed. Not financial advice.
       </p>
       <span class="font-mono text-slate-500 shrink-0">1 Gold Pip = $0.10/oz</span>
     </div>
@@ -685,93 +675,106 @@
       };
 
       // ==========================================
-      // 2. REALISTIC XAU/USD MARKET SIMULATOR
+      // 2. DERIV LIVE GOLD MARKET DATA
       // ==========================================
-      function generateInitialCandles() {
-        const count = state.maxCandles;
-        const tf = TF_CONFIG[state.timeframe];
-        const candles = [];
-
-        // Anchor around current Dec 2026 XAU/USD market range (~$3,650 - $3,745)
-        let baseAnchor = 3678.00;
-        if (state.regime === 'bullish') baseAnchor = 3662.00;
-        if (state.regime === 'bearish') baseAnchor = 3718.00;
-        if (state.regime === 'ranging') baseAnchor = 3685.00;
-        if (state.regime === 'breakout') baseAnchor = 3672.00;
-
-        let price = baseAnchor;
-        const now = new Date();
-        let timeMs = now.getTime() - count * tf.stepMinutes * 60 * 1000;
-
-        for (let i = 0; i < count; i++) {
-          const progress = i / count;
-          const candle = createNextCandle(price, timeMs, i, progress);
-          candles.push(candle);
-          price = candle.close;
-          timeMs += tf.stepMinutes * 60 * 1000;
-        }
-
-        state.candles = candles;
+      let feedSocket = null, feedVersion = 0, reconnectTimer = null;
+      let lastQuoteEpoch = 0, lastReceivedAt = 0;
+      const feedEndpoints = [
+        'wss://api.derivws.com/trading/v1/options/ws/public',
+        'wss://ws.derivws.com/websockets/v3?app_id=1089'
+      ];
+      let endpointIndex = 0;
+      function feedStatus(text, healthy = false) {
+        document.getElementById('live-status-text').textContent = text;
+        const badge = document.getElementById('live-status-badge');
+        badge.classList.toggle('text-emerald-400', healthy);
+        badge.classList.toggle('text-amber-400', !healthy);
       }
-
-      function createNextCandle(prevClose, timestamp, index, progress = 1) {
-        const tf = TF_CONFIG[state.timeframe];
-        const baseVol = 3.2 * tf.volScale;
-        let drift = 0;
-        let volatility = baseVol;
-
-        // Regime-specific price action dynamics
-        switch (state.regime) {
-          case 'bullish':
-            // Higher highs & higher lows with periodic pullbacks
-            drift = (0.14 + Math.sin(index * 0.22) * 0.42) * tf.driftScale;
-            volatility = baseVol * (0.9 + 0.3 * Math.abs(Math.cos(index * 0.15)));
-            break;
-          case 'bearish':
-            // Lower highs & lower lows with relief bounces
-            drift = (-0.14 + Math.sin(index * 0.24) * 0.42) * tf.driftScale;
-            volatility = baseVol * (0.95 + 0.3 * Math.abs(Math.sin(index * 0.17)));
-            break;
-          case 'ranging':
-            // Mean-reverting oscillation around $3,685
-            const meanTarget = 3685.0;
-            const pull = (meanTarget - prevClose) * 0.08;
-            drift = pull + Math.sin(index * 0.45) * 0.55 * tf.driftScale;
-            volatility = baseVol * 0.72;
-            break;
-          case 'breakout':
-            // Tight compression followed by explosive directional expansion
-            if (index % 45 < 30) {
-              drift = ((3680 - prevClose) * 0.05) + (Math.random() - 0.5) * 0.2;
-              volatility = baseVol * 0.45;
-            } else {
-              const dir = Math.sin(Math.floor(index / 45) * 2.1) >= 0 ? 1 : -1;
-              drift = dir * 0.65 * tf.driftScale;
-              volatility = baseVol * 1.95;
-            }
-            break;
+      function lockAnalysis(locked) {
+        document.querySelector('main').hidden = locked;
+        document.querySelector('main').style.display = locked ? 'none' : '';
+        if (locked) {
+          state.latestSetup = null;
+          ['header-price','header-change','header-high','header-low','header-atr'].forEach(id => {
+            document.getElementById(id).textContent = '—';
+          });
         }
-
-        // Gaussian-like random shock
-        const randShock = ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 2.4;
-        const open = prevClose;
-        let close = open + drift + randShock * volatility;
-
-        // Keep price anchored realistically in the ~$3,645 - $3,745 corridor
-        if (close > 3745) close -= (close - 3745) * 0.25;
-        if (close < 3645) close += (3645 - close) * 0.25;
-
-        const bodyHigh = Math.max(open, close);
-        const bodyLow = Math.min(open, close);
-        const upperWick = Math.abs((Math.random() * 0.85 + 0.1) * volatility * 0.75);
-        const lowerWick = Math.abs((Math.random() * 0.85 + 0.1) * volatility * 0.75);
-
-        return {
-          time: timestamp,
-          open: Number(open.toFixed(2)),
-          high: Number((bodyHigh + upperWick).toFixed(2)),
-          low: Number((bodyLow - lowerWick).toFixed(2)),
-          close: Number(close.toFixed(2))
+      }
+      function cleanCandle(c) {
+        const candle = {time: Number(c.open_time ?? c.epoch) * 1000,
+          open: Number(c.open), high: Number(c.high), low: Number(c.low), close: Number(c.close)};
+        return Object.values(candle).every(Number.isFinite) && candle.time > 0 &&
+          candle.low <= Math.min(candle.open, candle.close) && candle.high >= Math.max(candle.open, candle.close)
+          ? candle : null;
+      }
+      function generateInitialCandles() {
+        const version = ++feedVersion;
+        clearTimeout(reconnectTimer);
+        if (feedSocket) { feedSocket.onclose = null; feedSocket.close(); }
+        state.candles = [];
+        state.hoverIndex = null;
+        lastReceivedAt = 0;
+        lastQuoteEpoch = 0;
+        lockAnalysis(true);
+        feedStatus('CONNECTING TO DERIV');
+        const ws = feedSocket = new WebSocket(feedEndpoints[endpointIndex]);
+        let historyLoaded = false;
+        const timeout = setTimeout(() => { if (!historyLoaded) ws.close(); }, 18000);
+        ws.onopen = () => ws.send(JSON.stringify({active_symbols: 'brief', req_id: 1}));
+        ws.onmessage = event => {
+          if (version !== feedVersion) return;
+          let data;
+          try { data = JSON.parse(event.data); } catch { return; }
+          if (data.error) {
+            feedStatus('DATA UNAVAILABLE: ' + data.error.message);
+            ws.close(); return;
+          }
+          if (data.active_symbols) {
+            const symbol = data.active_symbols.find(s => (s.symbol ?? s.underlying_symbol) === 'frxXAUUSD') ||
+              data.active_symbols.find(s => /gold|xau/i.test(s.display_name ?? s.underlying_symbol_name ?? ''));
+            if (!symbol) { feedStatus('GOLD FEED UNAVAILABLE'); ws.close(); return; }
+            ws.send(JSON.stringify({ticks_history: symbol.symbol ?? symbol.underlying_symbol, end: 'latest',
+              count: state.maxCandles, style: 'candles', granularity: TF_CONFIG[state.timeframe].stepMinutes * 60,
+              adjust_start_time: 1, subscribe: 1, req_id: 2}));
+          }
+          if (data.candles) {
+            state.candles = data.candles.map(cleanCandle).filter(Boolean).sort((a,b) => a.time-b.time)
+              .filter((c,i,a) => !i || c.time !== a[i-1].time).slice(-state.maxCandles);
+            if (state.candles.length < 50) { feedStatus('INSUFFICIENT GOLD HISTORY'); ws.close(); return; }
+            historyLoaded = true;
+            clearTimeout(timeout);
+            lastQuoteEpoch = state.candles.at(-1).time / 1000;
+            recalculateAll();
+            // History is genuine, but freshness requires an actual streaming update.
+            lockAnalysis(true);
+            feedStatus('WAITING FOR LIVE GOLD QUOTE');
+          }
+          if (data.ohlc && historyLoaded) {
+            const c = cleanCandle(data.ohlc);
+            if (!c) return;
+            const epoch = Number(data.ohlc.epoch);
+            if (!Number.isFinite(epoch) || epoch < lastQuoteEpoch) return;
+            lastQuoteEpoch = epoch;
+            lastReceivedAt = Date.now();
+            const last = state.candles.at(-1);
+            if (c.time === last.time) state.candles[state.candles.length-1] = c;
+            else if (c.time > last.time) state.candles.push(c);
+            else return;
+            state.candles = state.candles.slice(-state.maxCandles);
+            const fresh = Date.now()/1000 - epoch < 90 && epoch <= Date.now()/1000 + 30;
+            lockAnalysis(!fresh);
+            feedStatus(fresh ? 'LIVE · DERIV GOLD' : 'MARKET CLOSED / STALE QUOTE', fresh);
+            if (fresh) recalculateAll();
+          }
+        };
+        ws.onerror = () => feedStatus('GOLD CONNECTION UNAVAILABLE');
+        ws.onclose = () => {
+          clearTimeout(timeout);
+          if (version !== feedVersion) return;
+          lockAnalysis(true);
+          feedStatus('DISCONNECTED · RECONNECTING');
+          endpointIndex = (endpointIndex + 1) % feedEndpoints.length;
+          reconnectTimer = setTimeout(generateInitialCandles, 5000);
         };
       }
 
@@ -1074,6 +1077,7 @@
       }
 
       function recalculateAll() {
+        if (state.candles.length < 50) return;
         const closes = state.candles.map(c => c.close);
         state.indicators.emaFast = calculateEMA(closes, state.params.emaFast);
         state.indicators.emaMid = calculateEMA(closes, state.params.emaMid);
@@ -1921,42 +1925,6 @@
       // ==========================================
       // 7. LIVE TICK & STEP SIMULATION
       // ==========================================
-      function stepForwardOneCandle() {
-        const last = state.candles[state.candles.length - 1];
-        const tf = TF_CONFIG[state.timeframe];
-        const nextTime = last.time + tf.stepMinutes * 60 * 1000;
-        const nextCandle = createNextCandle(last.close, nextTime, state.candles.length);
-        state.candles.push(nextCandle);
-        if (state.candles.length > state.maxCandles) {
-          state.candles.shift();
-        }
-        recalculateAll();
-      }
-
-      function simulateMicroTick() {
-        if (!state.isPlaying || state.candles.length === 0) return;
-        const lastIdx = state.candles.length - 1;
-        const c = state.candles[lastIdx];
-        const tf = TF_CONFIG[state.timeframe];
-
-        // Subtle live intra-candle price fluctuation around ~$3,650-$3,745
-        const tickDelta = (Math.random() - 0.495) * 0.65 * tf.volScale;
-        let nextClose = c.close + tickDelta;
-        if (nextClose > 3745) nextClose = 3745;
-        if (nextClose < 3645) nextClose = 3645;
-
-        c.close = Number(nextClose.toFixed(2));
-        c.high = Number(Math.max(c.high, c.close).toFixed(2));
-        c.low = Number(Math.min(c.low, c.close).toFixed(2));
-
-        // Every ~6 ticks, close the bar and start a new candle
-        if (Math.random() < 0.16) {
-          stepForwardOneCandle();
-        } else {
-          recalculateAll();
-        }
-      }
-
       // ==========================================
       // 8. EVENT LISTENERS & INTERACTIVITY
       // ==========================================
@@ -2047,47 +2015,10 @@
             state.timeframe = btn.dataset.tf;
             document.getElementById('chart-tf-label').textContent = state.timeframe;
             generateInitialCandles();
-            recalculateAll();
           });
         });
 
-        // Market Regime selector
-        const regimeSelect = document.getElementById('regime-select');
-        regimeSelect.addEventListener('change', (e) => {
-          state.regime = e.target.value;
-          const label = regimeSelect.options[regimeSelect.selectedIndex].text.replace('Regime: ', '');
-          document.getElementById('chart-regime-label').textContent = label;
-          generateInitialCandles();
-          recalculateAll();
-        });
-
-        // Play / Pause toggle
-        const playBtn = document.getElementById('btn-play-pause');
-        playBtn.addEventListener('click', () => {
-          state.isPlaying = !state.isPlaying;
-          document.getElementById('play-icon').textContent = state.isPlaying ? '❚❚' : '▶';
-          document.getElementById('play-text').textContent = state.isPlaying ? 'Pause' : 'Resume';
-          const badge = document.getElementById('live-status-badge');
-          const statusText = document.getElementById('live-status-text');
-          if (state.isPlaying) {
-            badge.className = 'flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-            statusText.textContent = 'LIVE FEED';
-          } else {
-            badge.className = 'flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20';
-            statusText.textContent = 'PAUSED';
-          }
-        });
-
-        // Step +1 Bar
-        document.getElementById('btn-step').addEventListener('click', () => {
-          stepForwardOneCandle();
-        });
-
-        // Reset / New Market Data
-        document.getElementById('btn-reset').addEventListener('click', () => {
-          generateInitialCandles();
-          recalculateAll();
-        });
+        document.getElementById('btn-reset').addEventListener('click', generateInitialCandles);
 
         // Overlay Checkboxes
         document.getElementById('toggle-trade-zones').addEventListener('change', (e) => {
@@ -2200,21 +2131,22 @@
       // 9. INITIALIZATION
       // ==========================================
       window.addEventListener('DOMContentLoaded', () => {
-        generateInitialCandles();
         bindEvents();
-        recalculateAll();
-
-        // Populate initial OHLC readout
-        const last = state.candles[state.candles.length - 1];
-        if (last) {
-          document.getElementById('ohlc-o').textContent = last.open.toFixed(2);
-          document.getElementById('ohlc-h').textContent = last.high.toFixed(2);
-          document.getElementById('ohlc-l').textContent = last.low.toFixed(2);
-          document.getElementById('ohlc-c').textContent = last.close.toFixed(2);
-        }
-
-        // Start live tick simulation loop
-        setInterval(simulateMicroTick, 1200);
+        generateInitialCandles();
+        setInterval(() => {
+          if (feedSocket?.readyState === WebSocket.OPEN) feedSocket.send(JSON.stringify({ping: 1}));
+          if (lastReceivedAt && (Date.now() - lastReceivedAt > 90000 || Date.now()/1000 - lastQuoteEpoch > 90)) {
+            lockAnalysis(true);
+            feedStatus('MARKET CLOSED / STALE QUOTE');
+          }
+        }, 15000);
+        window.addEventListener('online', generateInitialCandles);
+        window.addEventListener('pagehide', () => {
+          ++feedVersion;
+          clearTimeout(reconnectTimer);
+          feedSocket?.close();
+        });
+        window.addEventListener('pageshow', e => { if (e.persisted) generateInitialCandles(); });
       });
     })();
   </script>
