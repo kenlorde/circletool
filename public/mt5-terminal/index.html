@@ -172,7 +172,7 @@
     <div id="iphone-shell" class="iphone-15-pro app-bg flex flex-col justify-between">
 
       <!-- ============================================================== -->
-      <div role="note" style="padding:8px 12px;background:#1c1c1e;color:#c4c4c8;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;flex-shrink:0">Practice terminal · Simulated prices and orders · Not connected to a live MT5 account. Use practice credentials only.</div>
+      <div role="note" style="padding:8px 12px;background:#1c1c1e;color:#c4c4c8;font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;flex-shrink:0">Deriv spot prices · Practice orders only · Not MT5 bid/ask. Use practice credentials only.</div><div id="deriv-feed-status" role="status" aria-live="polite" style="padding:6px 12px;background:#1c1c1e;color:#fbbf24;font:12px/1.4 sans-serif;text-align:center;flex-shrink:0">Connecting to Deriv…</div>
       <!-- iOS STATUS BAR & DYNAMIC ISLAND                                -->
       <!-- ============================================================== -->
       <div class="hidden sm:flex items-center justify-between px-7 pt-3 pb-1.5 z-30 shrink-0 header-bg">
@@ -689,20 +689,20 @@
       'use strict';
 
       // =====================================================================
-      // 1. INSTRUMENT DEFINITIONS & SIMULATED LIVE MARKET ENGINE
+      // 1. INSTRUMENT DEFINITIONS & LIVE DERIV SPOT FEED
       // =====================================================================
       const ALL_INSTRUMENTS = {
-        XAUUSD: { name: 'Gold vs US Dollar', digits: 2, tick: 0.01, spreadPts: 28, contractSize: 100, marginPct: 0.01, swapLong: -14.20, swapShort: 6.40, basePrice: 3742.50, vol: 1.65, active: true },
-        EURUSD: { name: 'Euro vs US Dollar', digits: 5, tick: 0.00001, spreadPts: 9, contractSize: 100000, marginPct: 0.002, swapLong: -6.80, swapShort: 2.15, basePrice: 1.08420, vol: 0.00045, active: true },
-        GBPUSD: { name: 'Great Britain Pound vs US Dollar', digits: 5, tick: 0.00001, spreadPts: 12, contractSize: 100000, marginPct: 0.002, swapLong: -5.40, swapShort: 1.90, basePrice: 1.29650, vol: 0.00055, active: true },
-        USDJPY: { name: 'US Dollar vs Japanese Yen', digits: 3, tick: 0.001, spreadPts: 11, contractSize: 100000, marginPct: 0.002, swapLong: 11.50, swapShort: -18.20, basePrice: 149.820, vol: 0.065, active: true },
-        BTCUSD: { name: 'Bitcoin vs US Dollar', digits: 2, tick: 0.01, spreadPts: 1850, contractSize: 1, marginPct: 0.05, swapLong: -25.00, swapShort: -12.00, basePrice: 94280.00, vol: 95.0, active: true },
-        US30:   { name: 'Wall Street 30 Index', digits: 1, tick: 0.1, spreadPts: 22, contractSize: 1, marginPct: 0.01, swapLong: -8.50, swapShort: 2.40, basePrice: 43850.0, vol: 18.0, active: true },
-        NAS100: { name: 'US Tech 100 Index', digits: 1, tick: 0.1, spreadPts: 16, contractSize: 1, marginPct: 0.01, swapLong: -6.90, swapShort: 1.80, basePrice: 20940.5, vol: 12.5, active: true },
-        EURGBP: { name: 'Euro vs Great Britain Pound', digits: 5, tick: 0.00001, spreadPts: 11, contractSize: 100000, marginPct: 0.002, swapLong: -4.20, swapShort: 1.10, basePrice: 0.83625, vol: 0.00032, active: true },
-        USDCHF: { name: 'US Dollar vs Swiss Franc', digits: 5, tick: 0.00001, spreadPts: 12, contractSize: 100000, marginPct: 0.002, swapLong: 5.10, swapShort: -9.30, basePrice: 0.88140, vol: 0.00040, active: false },
-        AUDUSD: { name: 'Australian Dollar vs US Dollar', digits: 5, tick: 0.00001, spreadPts: 10, contractSize: 100000, marginPct: 0.002, swapLong: -3.10, swapShort: 0.80, basePrice: 0.65410, vol: 0.00038, active: false },
-        XAGUSD: { name: 'Silver vs US Dollar', digits: 3, tick: 0.001, spreadPts: 24, contractSize: 5000, marginPct: 0.02, swapLong: -4.80, swapShort: 1.50, basePrice: 31.420, vol: 0.045, active: false }
+        XAUUSD: { name: 'Gold vs US Dollar', digits: 2, tick: 0.01, spreadPts: 28, contractSize: 100, marginPct: 0.01, swapLong: -14.20, swapShort: 6.40, active: true },
+        EURUSD: { name: 'Euro vs US Dollar', digits: 5, tick: 0.00001, spreadPts: 9, contractSize: 100000, marginPct: 0.002, swapLong: -6.80, swapShort: 2.15, active: true },
+        GBPUSD: { name: 'Great Britain Pound vs US Dollar', digits: 5, tick: 0.00001, spreadPts: 12, contractSize: 100000, marginPct: 0.002, swapLong: -5.40, swapShort: 1.90, active: true },
+        USDJPY: { name: 'US Dollar vs Japanese Yen', digits: 3, tick: 0.001, spreadPts: 11, contractSize: 100000, marginPct: 0.002, swapLong: 11.50, swapShort: -18.20, active: true },
+        BTCUSD: { name: 'Bitcoin vs US Dollar', digits: 2, tick: 0.01, spreadPts: 1850, contractSize: 1, marginPct: 0.05, swapLong: -25.00, swapShort: -12.00, active: true },
+        US30:   { name: 'Wall Street 30 Index', digits: 1, tick: 0.1, spreadPts: 22, contractSize: 1, marginPct: 0.01, swapLong: -8.50, swapShort: 2.40, active: true },
+        NAS100: { name: 'US Tech 100 Index', digits: 1, tick: 0.1, spreadPts: 16, contractSize: 1, marginPct: 0.01, swapLong: -6.90, swapShort: 1.80, active: true },
+        EURGBP: { name: 'Euro vs Great Britain Pound', digits: 5, tick: 0.00001, spreadPts: 11, contractSize: 100000, marginPct: 0.002, swapLong: -4.20, swapShort: 1.10, active: true },
+        USDCHF: { name: 'US Dollar vs Swiss Franc', digits: 5, tick: 0.00001, spreadPts: 12, contractSize: 100000, marginPct: 0.002, swapLong: 5.10, swapShort: -9.30, active: false },
+        AUDUSD: { name: 'Australian Dollar vs US Dollar', digits: 5, tick: 0.00001, spreadPts: 10, contractSize: 100000, marginPct: 0.002, swapLong: -3.10, swapShort: 0.80, active: false },
+        XAGUSD: { name: 'Silver vs US Dollar', digits: 3, tick: 0.001, spreadPts: 24, contractSize: 5000, marginPct: 0.02, swapLong: -4.80, swapShort: 1.50, active: false }
       };
 
       const TF_MINUTES = { M1: 1, M5: 5, M15: 15, M30: 30, H1: 60, H4: 240, D1: 1440, W1: 10080, MN: 43200 };
@@ -845,7 +845,7 @@
 
       function formatPrice(sym, val) {
         const d = ALL_INSTRUMENTS[sym].digits;
-        return Number(val).toFixed(d);
+        return Number.isFinite(val) ? val.toFixed(d) : '—';
       }
 
       function formatMoney(val) {
@@ -871,171 +871,161 @@
       // 3. INITIALIZE MARKET DATA & HISTORICAL CANDLES
       // =====================================================================
       function initMarketData() {
-        const wasRestored = restorePersistedState();
-
-        Object.keys(ALL_INSTRUMENTS).forEach(sym => {
-          const spec = ALL_INSTRUMENTS[sym];
-          const bid = spec.basePrice;
-          const ask = Number((bid + spec.spreadPts * spec.tick).toFixed(spec.digits));
-          const candles = generateCandleSeries(sym, 'H1', 160, bid);
-          const highs = candles.map(c => c.high);
-          const lows = candles.map(c => c.low);
-
-          state.market[sym] = {
-            bid,
-            ask,
-            high: Math.max(...highs.slice(-24)),
-            low: Math.min(...lows.slice(-24)),
-            dir: 'up',
-            timeStr: new Date().toTimeString().split(' ')[0],
-            candlesByTf: { H1: candles }
-          };
-        });
-
-        if (!wasRestored) {
-          // Pre-populate realistic demo trade history & 1 open XAUUSD position so app feels alive immediately
-          const demo = state.accounts[0];
-          const now = Date.now();
-          demo.historyPositions.push(
-            {
-              ticket: 74910112, symbol: 'XAUUSD', type: 'BUY', volume: 0.20,
-              openPrice: 3728.40, closePrice: 3739.90, sl: 3720.00, tp: 3740.00,
-              openTime: now - 14400000, closeTime: now - 7200000,
-              swap: -2.84, commission: -1.40, profit: 230.00
-            },
-            {
-              ticket: 74910185, symbol: 'EURUSD', type: 'SELL', volume: 0.50,
-              openPrice: 1.08610, closePrice: 1.08440, sl: 1.08800, tp: 1.08400,
-              openTime: now - 28800000, closeTime: now - 18000000,
-              swap: 0.00, commission: -3.50, profit: 85.00
-            }
-          );
-          demo.historyOrders.push(
-            { ticket: 74910112, symbol: 'XAUUSD', type: 'BUY', volume: 0.20, price: 3728.40, time: now - 14400000, state: 'FILLED' },
-            { ticket: 74910185, symbol: 'EURUSD', type: 'SELL', volume: 0.50, price: 1.08610, time: now - 28800000, state: 'FILLED' }
-          );
-          demo.historyDeals.push(
-            { ticket: 910441, order: 74910112, symbol: 'XAUUSD', direction: 'IN', type: 'BUY', volume: 0.20, price: 3728.40, time: now - 14400000, profit: 0.00 },
-            { ticket: 910489, order: 74910113, symbol: 'XAUUSD', direction: 'OUT', type: 'SELL', volume: 0.20, price: 3739.90, time: now - 7200000, profit: 230.00 },
-            { ticket: 910502, order: 74910185, symbol: 'EURUSD', direction: 'IN', type: 'SELL', volume: 0.50, price: 1.08610, time: now - 28800000, profit: 0.00 },
-            { ticket: 910531, order: 74910186, symbol: 'EURUSD', direction: 'OUT', type: 'BUY', volume: 0.50, price: 1.08440, time: now - 18000000, profit: 85.00 }
-          );
-
-          // Open 1 sample XAUUSD Buy position
-          demo.positions.push({
-            ticket: 74910218,
-            symbol: 'XAUUSD',
-            type: 'BUY',
-            volume: 0.15,
-            openPrice: 3738.80,
-            sl: 3729.00,
-            tp: 3758.00,
-            openTime: now - 3600000,
-            swap: -1.10,
-            commission: -1.05,
-            profit: 0
-          });
-
-          addJournal('Network', 'Connected to MetaQuotes-Demo (ping 12.4 ms)');
-          addJournal('Account', 'practice-1: Practice Trader authorized (1:500, Hedge)');
-          addJournal('Trades', 'Loaded 1 open position and 2 historical trades');
-          persistState();
-        } else {
-          addJournal('Session', 'Restored MT5 terminal session from local storage');
+        restorePersistedState();
+        for (const sym of Object.keys(ALL_INSTRUMENTS)) {
+          state.market[sym] = { bid: NaN, ask: NaN, high: NaN, low: NaN,
+            dir: 'up', timeStr: 'Waiting for Deriv', candlesByTf: {}, epoch: 0,
+            available: false, receivedAt: 0 };
         }
-
-        const jPill = document.getElementById('journal-count-pill');
-        if (jPill) jPill.textContent = state.journal.length;
       }
 
-      function generateCandleSeries(sym, tf, count, endClose) {
-        const spec = ALL_INSTRUMENTS[sym];
-        const stepMs = TF_MINUTES[tf] * 60 * 1000;
-        const scale = Math.sqrt(TF_MINUTES[tf] / 60);
-        const vol = spec.vol * scale;
-
-        const arr = new Array(count);
-        let close = endClose;
-        let t = Date.now();
-
-        for (let i = count - 1; i >= 0; i--) {
-          const change = ((Math.random() + Math.random() - 1) * 1.15) * vol;
-          const open = Number((close - change).toFixed(spec.digits));
-          const high = Number((Math.max(open, close) + Math.random() * vol * 0.7).toFixed(spec.digits));
-          const low = Number((Math.min(open, close) - Math.random() * vol * 0.7).toFixed(spec.digits));
-          arr[i] = {
-            time: t,
-            open,
-            high,
-            low,
-            close: Number(close.toFixed(spec.digits)),
-            volume: Math.floor(80 + Math.random() * 420 * scale)
-          };
-          close = open;
-          t -= stepMs;
-        }
-        return arr;
+      // Public Deriv spot data. Never manufacture bid/ask spreads or fallback candles.
+      const DERIV_ENDPOINTS = [
+        'wss://api.derivws.com/trading/v1/options/ws/public',
+        'wss://ws.derivws.com/websockets/v3?app_id=1089'
+      ];
+      const SYMBOL_CANDIDATES = {
+        XAUUSD: ['frxXAUUSD'], EURUSD: ['frxEURUSD'], GBPUSD: ['frxGBPUSD'],
+        USDJPY: ['frxUSDJPY'], BTCUSD: ['cryBTCUSD'], US30: ['OTC_DJI'],
+        NAS100: ['OTC_NDX'], EURGBP: ['frxEURGBP'], USDCHF: ['frxUSDCHF'],
+        AUDUSD: ['frxAUDUSD'], XAGUSD: ['frxXAGUSD']
+      };
+      let derivSocket, derivEndpoint = 0, derivVersion = 0, derivRequest = 0;
+      let reconnectTimer, connectTimeout;
+      const derivSymbols = new Map(), historyRequests = new Map(), pendingHistory = new Set();
+      let feedConnected = false, lastFeedError = '';
+      function freshQuote(sym) {
+        const m = state.market[sym];
+        return feedConnected && m && Number.isFinite(m.bid) && m.epoch > 0 &&
+          Date.now() - m.receivedAt < 90000 && Math.abs(Date.now() / 1000 - m.epoch) < 90;
       }
-
+      function feedStatus() {
+        const node = document.getElementById('deriv-feed-status');
+        const fresh = state.symbolOrder.filter(freshQuote).length;
+        if (node) node.textContent = !feedConnected ? (lastFeedError || 'Connecting to Deriv…') :
+          fresh ? `Live Deriv spot prices · ${fresh} instruments · Practice orders` :
+          'Deriv connected · Waiting for current quotes / market closed';
+        const ping = document.getElementById('island-ping-ms');
+        if (ping) ping.textContent = fresh ? 'LIVE' : '—';
+        const dot = document.getElementById('island-ping-dot');
+        if (dot) dot.style.backgroundColor = fresh ? '#34C759' : '#FF9500';
+      }
       function getCandles(sym, tf) {
         const m = state.market[sym];
-        if (!m.candlesByTf[tf]) {
-          m.candlesByTf[tf] = generateCandleSeries(sym, tf, 160, m.bid);
-        }
-        return m.candlesByTf[tf];
+        if (!m.candlesByTf[tf]) requestHistory(sym, tf);
+        return m.candlesByTf[tf] || [];
       }
-
-      // =====================================================================
-      // 4. REAL-TIME TICK STREAMING, P/L, SL/TP & PENDING ORDER ENGINE
-      // =====================================================================
-      function processMarketTick() {
-        const nowStr = new Date().toTimeString().split(' ')[0];
-
-        Object.keys(ALL_INSTRUMENTS).forEach(sym => {
-          const spec = ALL_INSTRUMENTS[sym];
-          const m = state.market[sym];
-          const delta = (Math.random() - 0.496) * spec.vol * 0.35;
-          const newBid = Number(Math.max(spec.tick * 10, m.bid + delta).toFixed(spec.digits));
-          const spreadJitter = Math.max(1, spec.spreadPts + Math.floor((Math.random() - 0.5) * 4));
-          const newAsk = Number((newBid + spreadJitter * spec.tick).toFixed(spec.digits));
-
-          m.dir = newBid >= m.bid ? 'up' : 'down';
-          m.bid = newBid;
-          m.ask = newAsk;
-          m.high = Math.max(m.high, newBid);
-          m.low = Math.min(m.low, newBid);
-          m.timeStr = nowStr;
-
-          // Update latest candle across cached timeframes
-          Object.keys(m.candlesByTf).forEach(tf => {
-            const list = m.candlesByTf[tf];
-            const last = list[list.length - 1];
-            const stepMs = TF_MINUTES[tf] * 60 * 1000;
-            if (Date.now() - last.time >= stepMs) {
-              list.push({
-                time: Date.now(),
-                open: newBid,
-                high: newBid,
-                low: newBid,
-                close: newBid,
-                volume: 1
-              });
-              if (list.length > 220) list.shift();
-            } else {
-              last.close = newBid;
-              last.high = Math.max(last.high, newBid);
-              last.low = Math.min(last.low, newBid);
-              last.volume += Math.floor(1 + Math.random() * 4);
+      function requestHistory(sym, tf) {
+        const key = sym + ':' + tf;
+        if (!feedConnected || !mappable(sym) || pendingHistory.has(key)) return;
+        const seconds = Math.min(86400, TF_MINUTES[tf] * 60);
+        const req_id = ++derivRequest;
+        pendingHistory.add(key); historyRequests.set(req_id, { sym, tf, key });
+        derivSocket.send(JSON.stringify({ ticks_history: mappable(sym), end: 'latest',
+          count: tf === 'MN' ? 2000 : tf === 'W1' ? 1400 : 220, style: 'candles',
+          granularity: seconds, adjust_start_time: 1, req_id }));
+      }
+      function mappable(sym) { return derivSymbols.get(sym); }
+      function cleanCandles(rows, tf) {
+        const output = [];
+        for (const raw of rows) {
+          const c = { time: Number(raw.epoch ?? raw.open_time) * 1000,
+            open: Number(raw.open), high: Number(raw.high), low: Number(raw.low),
+            close: Number(raw.close), volume: 0 };
+          if (![c.time,c.open,c.high,c.low,c.close].every(Number.isFinite) || c.time <= 0 ||
+              c.low > Math.min(c.open,c.close) || c.high < Math.max(c.open,c.close)) continue;
+          output.push(c);
+        }
+        output.sort((a,b) => a.time-b.time);
+        const unique = output.filter((c,i) => !i || c.time !== output[i-1].time);
+        if (tf !== 'W1' && tf !== 'MN') return unique.slice(-220);
+        const grouped = [];
+        for (const c of unique) {
+          const time = candleStart(c.time, tf);
+          const last = grouped[grouped.length-1];
+          if (!last || last.time !== time) grouped.push({...c,time});
+          else { last.high=Math.max(last.high,c.high);last.low=Math.min(last.low,c.low);last.close=c.close; }
+        }
+        return grouped.slice(-220);
+      }
+      function candleStart(time, tf) {
+        if (tf === 'MN') {const d=new Date(time);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1);}
+        if (tf === 'W1') {const d=new Date(time);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-((d.getUTCDay()+6)%7));}
+        return Math.floor(time/(TF_MINUTES[tf]*60000))*TF_MINUTES[tf]*60000;
+      }
+      function applyTick(sym, tick) {
+        const price=Number(tick.quote), epoch=Number(tick.epoch), m=state.market[sym];
+        if (!(price>0) || !Number.isFinite(epoch) || epoch < m.epoch || epoch > Date.now()/1000+30) return;
+        const prior=m.bid;
+        m.dir=price>=prior?'up':'down';m.bid=price;m.ask=price;
+        m.high=Number.isFinite(m.high)?Math.max(m.high,price):price;
+        m.low=Number.isFinite(m.low)?Math.min(m.low,price):price;
+        m.epoch=epoch;m.receivedAt=Date.now();m.timeStr=new Date(epoch*1000).toLocaleTimeString();
+        if (Number.isInteger(tick.pip_size)) {ALL_INSTRUMENTS[sym].digits=tick.pip_size;ALL_INSTRUMENTS[sym].tick=10**(-tick.pip_size);}
+        for (const [tf,list] of Object.entries(m.candlesByTf)) {
+          const time=candleStart(epoch*1000,tf),last=list[list.length-1];
+          if (!last || time>last.time) {list.push({time,open:price,high:price,low:price,close:price,volume:1});if(list.length>220)list.shift();}
+          else if(time===last.time){last.high=Math.max(last.high,price);last.low=Math.min(last.low,price);last.close=price;last.volume++;}
+        }
+        if (freshQuote(sym)) evaluateOrdersAndPositions();
+        feedStatus();refreshVisibleUI();
+      }
+      function connectDeriv() {
+        clearTimeout(reconnectTimer);clearTimeout(connectTimeout);
+        const version=++derivVersion;
+        if(derivSocket){derivSocket.onclose=null;derivSocket.close();}
+        feedConnected=false;for(const m of Object.values(state.market))m.receivedAt=0;derivSymbols.clear();historyRequests.clear();pendingHistory.clear();
+        const ws=derivSocket=new WebSocket(DERIV_ENDPOINTS[derivEndpoint]);
+        feedStatus();
+        connectTimeout=setTimeout(()=>ws.close(),18000);
+        ws.onopen=()=>ws.send(JSON.stringify({active_symbols:'brief',req_id:++derivRequest}));
+        ws.onmessage=event=>{
+          if(version!==derivVersion)return;
+          let d;try{d=JSON.parse(event.data);}catch{return;}
+          if(d.error){
+            const h=historyRequests.get(d.req_id);
+            if(h){historyRequests.delete(d.req_id);pendingHistory.delete(h.key);state.market[h.sym].candlesByTf[h.tf]=[];refreshVisibleUI();return;}
+            if(d.echo_req?.ticks){const sym=[...derivSymbols].find(([,v])=>v===d.echo_req.ticks)?.[0];if(sym){state.market[sym].available=false;derivSymbols.delete(sym);}return;}
+            lastFeedError='Deriv data unavailable';ws.close();return;
+          }
+          if(d.active_symbols){
+            clearTimeout(connectTimeout);feedConnected=true;lastFeedError='';
+            const active=d.active_symbols;
+            for(const sym of Object.keys(ALL_INSTRUMENTS)){
+              const match=active.find(item=>SYMBOL_CANDIDATES[sym].includes(item.symbol??item.underlying_symbol));
+              const m=state.market[sym];m.available=!!match;
+              if(!match){m.bid=NaN;m.ask=NaN;m.candlesByTf={};continue;}
+              const id=match.symbol??match.underlying_symbol;derivSymbols.set(sym,id);
+              ws.send(JSON.stringify({ticks:id,subscribe:1,req_id:++derivRequest}));
             }
-          });
-        });
-
-        evaluateOrdersAndPositions();
-        refreshVisibleUI();
+            requestHistory(state.chart.symbol,state.chart.timeframe);feedStatus();refreshVisibleUI();
+          }
+          if(d.tick){const sym=[...derivSymbols].find(([,id])=>id===(d.tick.symbol??d.tick.underlying_symbol))?.[0];if(sym)applyTick(sym,d.tick);}
+          if(d.candles){const h=historyRequests.get(d.req_id);if(!h)return;
+            historyRequests.delete(d.req_id);pendingHistory.delete(h.key);
+            const list=cleanCandles(d.candles,h.tf);state.market[h.sym].candlesByTf[h.tf]=list;
+            const current=state.market[h.sym];
+            if(current.epoch && Number.isFinite(current.bid)) {
+              const time=candleStart(current.epoch*1000,h.tf),last=list[list.length-1],price=current.bid;
+              if(!last || time>last.time)list.push({time,open:price,high:price,low:price,close:price,volume:1});
+              else if(time===last.time){last.high=Math.max(last.high,price);last.low=Math.min(last.low,price);last.close=price;}
+            }
+            const m=state.market[h.sym];if(list.length){m.high=Math.max(...list.map(c=>c.high));m.low=Math.min(...list.map(c=>c.low));}
+            // History never overwrites a more recent streaming quote.
+            refreshVisibleUI();}
+        };
+        ws.onerror=()=>{lastFeedError='Deriv connection unavailable · Reconnecting';ws.close();};
+        ws.onclose=()=>{
+          clearTimeout(connectTimeout);if(version!==derivVersion)return;
+          feedConnected=false;lastFeedError='Deriv disconnected · Reconnecting';feedStatus();refreshVisibleUI();
+          derivEndpoint=(derivEndpoint+1)%DERIV_ENDPOINTS.length;
+          reconnectTimer=setTimeout(connectDeriv,3000);
+        };
       }
 
       function calcPositionProfit(pos) {
         const m = state.market[pos.symbol];
+        if (!Number.isFinite(m?.bid)) return 0;
         const spec = ALL_INSTRUMENTS[pos.symbol];
         const closeRate = pos.type === 'BUY' ? m.bid : m.ask;
         const diff = pos.type === 'BUY' ? (closeRate - pos.openPrice) : (pos.openPrice - closeRate);
@@ -1056,6 +1046,7 @@
         for (let i = acc.orders.length - 1; i >= 0; i--) {
           const ord = acc.orders[i];
           const m = state.market[ord.symbol];
+          if (!freshQuote(ord.symbol)) continue;
           let triggered = false;
 
           if (ord.type === 'BUY LIMIT' && m.ask <= ord.price) triggered = true;
@@ -1131,6 +1122,7 @@
         for (let i = acc.positions.length - 1; i >= 0; i--) {
           const pos = acc.positions[i];
           const m = state.market[pos.symbol];
+          if (!freshQuote(pos.symbol)) continue;
           pos.profit = calcPositionProfit(pos);
 
           const curPrice = pos.type === 'BUY' ? m.bid : m.ask;
@@ -1158,6 +1150,7 @@
         const spec = ALL_INSTRUMENTS[symbol];
         const m = state.market[symbol];
         if (!spec || !m) return 'Invalid instrument selected.';
+        if (!freshQuote(symbol)) return 'A current Deriv quote is required. This market is unavailable, closed or disconnected.';
         if (!(volume >= 0.01 && volume <= 100)) return 'Volume must be between 0.01 and 100.00 lots.';
 
         if (orderType === 'Market Execution') {
@@ -1297,6 +1290,7 @@
         if (!pos) return;
 
         const m = state.market[pos.symbol];
+        if (!freshQuote(pos.symbol)) { showToast('Waiting for a current Deriv quote.', '#FF9500'); return; }
         const spec = ALL_INSTRUMENTS[pos.symbol];
         const closePrice = pos.type === 'BUY' ? m.bid : m.ask;
         const fraction = Math.min(1, closeVol / pos.volume);
@@ -1464,10 +1458,10 @@
             <button type="button" data-quote-sym="${sym}" class="quote-row ios-press w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-white/[0.03]">
               <!-- Left Column: Symbol & Meta -->
               <div class="min-w-[125px]">
-                ${isAdv ? `<div class="text-[10.5px] font-mono txt-sub mb-0.5">${m.timeStr} <span class="ml-1">⇵ ${spread}</span></div>` : ''}
+                ${isAdv ? `<div class="text-[10.5px] font-mono txt-sub mb-0.5">${m.available ? (Number.isFinite(m.bid) ? m.timeStr : "Waiting for quote") : "Unavailable on Deriv feed"} <span class="ml-1">${freshQuote(sym) ? "LIVE · Spot" : "Not live"}</span></div>` : ''}
                 <div class="text-[17px] font-bold tracking-tight txt-main leading-tight">${sym}</div>
                 ${isAdv
-                  ? `<div class="text-[10.5px] txt-sub mt-0.5">L: ${formatPrice(sym, m.low)} &nbsp; H: ${formatPrice(sym, m.high)}</div>`
+                  ? `<div class="text-[10.5px] txt-sub mt-0.5">Loaded L: ${formatPrice(sym, m.low)} &nbsp; H: ${formatPrice(sym, m.high)}</div>`
                   : `<div class="text-[11px] txt-sub truncate max-w-[140px]">${spec.name}</div>`
                 }
               </div>
@@ -1478,7 +1472,7 @@
                   ${splitPrice(bidStr)}
                 </div>
                 <div class="text-right min-w-[78px]">
-                  ${splitPrice(askStr)}
+                  <span class="text-[11px] txt-sub">${freshQuote(sym) ? "Deriv spot" : "Last / unavailable"}</span>
                 </div>
               </div>
             </button>
@@ -1492,7 +1486,7 @@
         const tf = state.chart.timeframe;
         const m = state.market[sym];
         const candles = getCandles(sym, tf);
-        const last = candles[candles.length - 1];
+        const last = candles[candles.length - 1] || {open:NaN,high:NaN,low:NaN,close:NaN};
 
         document.getElementById('btn-chart-tf').textContent = tf;
         document.getElementById('lbl-chart-sym').textContent = sym;
@@ -2482,7 +2476,7 @@
               <div class="py-2 flex justify-between"><span class="txt-sub">Digits</span><span class="font-mono txt-main">${spec.digits}</span></div>
               <div class="py-2 flex justify-between"><span class="txt-sub">Contract Size</span><span class="font-mono txt-main">${spec.contractSize.toLocaleString()}</span></div>
               <div class="py-2 flex justify-between"><span class="txt-sub">Tick Size</span><span class="font-mono txt-main">${spec.tick}</span></div>
-              <div class="py-2 flex justify-between"><span class="txt-sub">Spread</span><span class="font-mono txt-main">Floating (${spec.spreadPts} pts)</span></div>
+              <div class="py-2 flex justify-between"><span class="txt-sub">Spread</span><span class="font-mono txt-main">Not provided by Deriv spot feed</span></div>
               <div class="py-2 flex justify-between"><span class="txt-sub">Swap Long</span><span class="font-mono txt-main">${spec.swapLong.toFixed(2)} pts</span></div>
               <div class="py-2 flex justify-between"><span class="txt-sub">Swap Short</span><span class="font-mono txt-main">${spec.swapShort.toFixed(2)} pts</span></div>
               <div class="py-2 flex justify-between"><span class="txt-sub">Initial Margin</span><span class="font-mono txt-main">${(spec.marginPct * 100).toFixed(2)}%</span></div>
@@ -2494,71 +2488,9 @@
 
       // 6C. Depth of Market (Level 2 Order Book Ladder)
       function openDOMModal(sym) {
-        const spec = ALL_INSTRUMENTS[sym];
-        const m = state.market[sym];
-        const step = spec.tick * (spec.digits >= 4 ? 10 : 5);
-
-        let ladderRows = '';
-        for (let lvl = 5; lvl >= 1; lvl--) {
-          const askP = Number((m.ask + lvl * step).toFixed(spec.digits));
-          const askVol = (lvl * 1.4 + Math.random() * 2).toFixed(2);
-          ladderRows += `
-            <div class="grid grid-cols-3 items-center py-1.5 px-3 border-b sep-border text-[12px] font-mono">
-              <button type="button" data-dom-sell="${askP}" class="ios-press text-left text-[#FF3B30] font-bold">Sell Limit</button>
-              <div class="text-center font-bold txt-main">${formatPrice(sym, askP)}</div>
-              <div class="text-right bg-[#FF3B30]/15 text-[#FF3B30] px-2 py-0.5 rounded font-bold">${askVol}</div>
-            </div>
-          `;
-        }
-        for (let lvl = 1; lvl <= 5; lvl++) {
-          const bidP = Number((m.bid - lvl * step).toFixed(spec.digits));
-          const bidVol = (lvl * 1.6 + Math.random() * 2).toFixed(2);
-          ladderRows += `
-            <div class="grid grid-cols-3 items-center py-1.5 px-3 border-b sep-border text-[12px] font-mono">
-              <div class="text-left bg-[#007AFF]/15 text-[#007AFF] px-2 py-0.5 rounded font-bold">${bidVol}</div>
-              <div class="text-center font-bold txt-main">${formatPrice(sym, bidP)}</div>
-              <button type="button" data-dom-buy="${bidP}" class="ios-press text-right text-[#007AFF] font-bold">Buy Limit</button>
-            </div>
-          `;
-        }
-
-        openModal(`
-          <div class="card-bg rounded-t-3xl border-t sep-border p-4 space-y-3 sheet-animate">
-            <div class="flex items-center justify-between">
-              <div>
-                <h2 class="text-[16px] font-bold txt-main">Depth of Market · ${sym}</h2>
-                <p class="text-[11px] txt-sub">Tap price ladder to place Limit orders</p>
-              </div>
-              <button type="button" id="btn-close-dom" class="text-[#007AFF] font-bold text-[15px]">Done</button>
-            </div>
-            <div class="flex items-center justify-center gap-2">
-              <span class="text-[12px] txt-sub">Volume:</span>
-              <input type="number" id="dom-vol" value="0.10" step="0.01" min="0.01" class="w-20 elevated-bg rounded px-2 py-1 text-center font-bold text-[13px] txt-main">
-            </div>
-            <div class="rounded-xl border sep-border overflow-hidden max-h-[340px] overflow-y-auto">
-              ${ladderRows}
-            </div>
-          </div>
-        `);
-
-        document.getElementById('btn-close-dom').onclick = closeModal;
-        document.querySelectorAll('[data-dom-sell]').forEach(btn => {
-          btn.onclick = () => {
-            const vol = Math.max(0.01, parseFloat(document.getElementById('dom-vol').value) || 0.10);
-            executeOrder({ symbol: sym, orderType: 'Sell Limit', volume: vol, price: parseFloat(btn.dataset.domSell), sl: 0, tp: 0 });
-            closeModal();
-          };
-        });
-        document.querySelectorAll('[data-dom-buy]').forEach(btn => {
-          btn.onclick = () => {
-            const vol = Math.max(0.01, parseFloat(document.getElementById('dom-vol').value) || 0.10);
-            executeOrder({ symbol: sym, orderType: 'Buy Limit', volume: vol, price: parseFloat(btn.dataset.domBuy), sl: 0, tp: 0 });
-            closeModal();
-          };
-        });
+        showToast('Deriv spot feed does not provide a Level 2 order book.', '#FF9500');
       }
 
-      // 6D. Full MT5 Order Execution Ticket Modal
       function openOrderTicketModal(defaultSym = 'XAUUSD') {
         if (!requireLogin(true)) return;
 
@@ -3817,7 +3749,7 @@
 
         // Subtle ping jitter in Dynamic Island
         const pingEl = document.getElementById('island-ping-ms');
-        if (pingEl) pingEl.textContent = `${10 + Math.floor(Math.random() * 6)}ms`;
+        feedStatus();
       }
 
       window.addEventListener('DOMContentLoaded', () => {
@@ -3827,7 +3759,8 @@
         refreshVisibleUI();
         updateSystemClockAndOTP();
 
-        setInterval(processMarketTick, 900);
+        connectDeriv();
+        setInterval(() => { if(derivSocket?.readyState===WebSocket.OPEN)derivSocket.send(JSON.stringify({ping:1}));feedStatus();refreshVisibleUI(); },15000);
         setInterval(updateSystemClockAndOTP, 5000);
       });
     })();
