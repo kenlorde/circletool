@@ -1,1 +1,2222 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1420"><title>Gold Signals</title><meta name="description" content="XAUUSD support and resistance with confirmed 15-minute entry checks."><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1420'/%3E%3Cpath d='M7 23V15m9 8V7m9 16V11' stroke='%23edc36a' stroke-width='4'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"></head><body><main><header><div class="brand"><span class="mark">Au</span><div>Gold Signals<small>YOUR MARKET CHECK</small></div></div><button id="refresh">Refresh</button></header><div class="instrument"><div><h1>XAUUSD</h1><span>Gold / US Dollar</span></div><div class="price"><strong id="price">—</strong><small id="feed">Connecting to Deriv…</small></div></div><section class="signal" aria-live="polite"><div class="eyebrow">15-MINUTE ENTRY CHECK</div><div class="headline"><h2 id="direction">WAIT</h2><span id="tag">Checking data</span></div><p id="reason">Waiting for fresh prices and candle history. No signal is available yet.</p><div class="trade"><div>Entry<strong id="entry">—</strong></div><div>Stop loss<strong id="sl">—</strong></div><div>Take profit<strong id="tp">—</strong></div></div><small id="signalTime">Signals use completed candles.</small></section><section class="chartcard"><div class="sectionhead"><h2>Price action</h2><span>M15</span></div><svg id="chart" viewBox="0 0 600 260" role="img" aria-label="15-minute gold candlestick chart"><text x="300" y="130" fill="#92a1b4" text-anchor="middle">Waiting for market data</text></svg><div class="legend"><span class="up">Support</span><span class="down">Resistance</span><span>Last 50 candles</span></div></section><section class="levels"><div><small>4H SUPPORT</small><strong id="support">—</strong><span>Confirmed swing low</span></div><div><small>4H RESISTANCE</small><strong id="resistance">—</strong><span>Confirmed swing high</span></div></section><section class="explain"><h2>Why this signal?</h2><ol id="checks"><li>Load 4-hour support and resistance.</li><li>Check the last completed 15-minute candle.</li><li>Confirm a rejection and enough room to the target.</li></ol></section><details><summary>How the analysis works</summary><p>4-hour swing highs and lows are confirmed by three candles on each side. A 15-minute candle must touch a zone, close away from it, and confirm direction against the previous close. Zone width is 20% of the 14-candle average true range.</p><p>Stops sit beyond the rejection and zone with a volatility buffer. Targets aim for twice the risk, capped before the opposing level. Setups below 1.5 reward-to-risk are skipped. A signal expires at the next candle or when price moves too far, reaches the stop, or reaches the target.</p><p>Deriv market data is separate from your MT5 broker. No account connection or automatic orders. This strategy has not been backtested and does not check economic news.</p></details><footer><p id="updated">No market data received.</p><p>Trading involves risk. Signals do not guarantee profit. Check the price and spread in MT5 before entering.</p><a href="https://developers.deriv.com/docs/data/ticks-history/" target="_blank" rel="noopener">Market-data documentation</a></footer></main><script src="app.js?v=rollback-20261005"></script></body></html>
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XAU/USD Institutional Technical Analysis & Signal Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e2e',
+              900: '#0f172a',
+              950: '#090d16',
+            },
+            gold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar for terminal aesthetic */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      background: #1e293b;
+      height: 0.35rem;
+      border-radius: 0.25rem;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -4px;
+      background-color: #f59e0b;
+      height: 0.9rem;
+      width: 0.9rem;
+      border-radius: 50%;
+      border: 2px solid #090d16;
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200 min-h-screen flex flex-col">
+
+  <!-- Top Institutional Navigation & Live Ticker Header -->
+  <header class="border-b border-slate-800/90 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand & Pair Info -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-bold text-sm tracking-tighter">
+          Au
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">XAU/USD</h1>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">SPOT GOLD</span>
+            <span id="live-status-badge" class="flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="live-status-text">LIVE FEED</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Multi-Factor Confluence & Quantitative Execution Terminal</p>
+        </div>
+      </div>
+
+      <!-- Live Price Telemetry -->
+      <div class="flex items-center gap-4 sm:gap-6 bg-slate-950/80 border border-slate-800 rounded-lg px-3.5 py-1.5">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Spot Bid / Ask</div>
+          <div class="flex items-baseline gap-2">
+            <span id="header-price" class="font-mono text-lg sm:text-xl font-bold text-white">$3,677.60</span>
+            <span id="header-change" class="font-mono text-xs font-semibold text-emerald-400">+14.80 (+0.40%)</span>
+          </div>
+        </div>
+        <div class="hidden md:block h-7 w-px bg-slate-800"></div>
+        <div class="hidden md:block">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Session High</div>
+          <div id="header-high" class="font-mono text-xs font-semibold text-slate-200">$3,712.20</div>
+        </div>
+        <div class="hidden md:block">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">Session Low</div>
+          <div id="header-low" class="font-mono text-xs font-semibold text-slate-200">$3,658.90</div>
+        </div>
+        <div class="hidden lg:block">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">ATR (14)</div>
+          <div id="header-atr" class="font-mono text-xs font-semibold text-amber-400">$6.45</div>
+        </div>
+      </div>
+
+      <!-- Market Simulation & Timeframe Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Timeframe Selector -->
+        <div class="inline-flex rounded-lg bg-slate-950 p-1 border border-slate-800" role="group" aria-label="Timeframe Selector">
+          <button type="button" data-tf="15M" class="tf-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-400 hover:text-white">15M</button>
+          <button type="button" data-tf="1H" class="tf-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-amber-500 text-slate-950 shadow">1H</button>
+          <button type="button" data-tf="4H" class="tf-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-400 hover:text-white">4H</button>
+          <button type="button" data-tf="1D" class="tf-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-400 hover:text-white">1D</button>
+        </div>
+
+        <!-- Market Regime Selector -->
+        <select id="regime-select" aria-label="Market Regime" class="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-medium rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-amber-500">
+          <option value="bullish">Regime: Bullish Trend</option>
+          <option value="bearish">Regime: Bearish Trend</option>
+          <option value="ranging">Regime: Ranging / Consolidation</option>
+          <option value="breakout">Regime: High Volatility Breakout</option>
+        </select>
+
+        <!-- Playback Controls -->
+        <div class="flex items-center gap-1">
+          <button id="btn-play-pause" type="button" title="Toggle Live Tick Simulation" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700 transition flex items-center gap-1.5">
+            <span id="play-icon">❚❚</span>
+            <span id="play-text" class="hidden sm:inline">Pause</span>
+          </button>
+          <button id="btn-step" type="button" title="Step Forward One Candle" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-400 border border-slate-700 transition">
+            +1 Bar
+          </button>
+          <button id="btn-reset" type="button" title="Generate Fresh Market Scenario" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700 transition">
+            New Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace Grid -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- TOP PROMINENT EXECUTION BANNER & TRADE TICKET (Above-the-Fold, Full 12 Columns) -->
+    <section aria-label="Active Trade Execution Ticket" class="lg:col-span-12 bg-gradient-to-r from-slate-900 via-slate-900 to-slate-850 border-2 border-amber-500/40 rounded-xl p-3.5 sm:p-4 shadow-2xl shadow-amber-500/5">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        
+        <!-- Left: Active Signal Verdict & Setup Mode Override -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+          <div class="flex items-center gap-3">
+            <div id="banner-signal-badge" class="px-3.5 py-2 rounded-lg font-extrabold text-sm sm:text-base tracking-wider uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-lg text-center min-w-[140px]">
+              ACTIVE: BUY
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="banner-setup-type" class="text-xs font-bold uppercase tracking-wider text-amber-400">CONFIRMED LONG EXECUTION</span>
+                <span id="banner-rr-tag" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-300">R:R 1:1.5 / 2.5 / 4.0</span>
+              </div>
+              <p id="banner-trigger-desc" class="text-xs text-slate-400 mt-0.5">Execute Market Buy or Pullback Limit at Entry with ATR volatility stop.</p>
+            </div>
+          </div>
+
+          <!-- Setup Direction Override Buttons (Auto / Force Buy / Force Sell) -->
+          <div class="inline-flex rounded-lg bg-slate-950 p-1 border border-slate-800 self-start sm:self-center" role="group" aria-label="Setup Direction Mode">
+            <button type="button" data-mode="auto" class="setup-mode-btn px-2.5 py-1 text-[11px] font-bold rounded-md transition bg-amber-500 text-slate-950 shadow">Auto Signal</button>
+            <button type="button" data-mode="buy" class="setup-mode-btn px-2.5 py-1 text-[11px] font-bold rounded-md transition text-emerald-400 hover:bg-emerald-500/10">Force Buy</button>
+            <button type="button" data-mode="sell" class="setup-mode-btn px-2.5 py-1 text-[11px] font-bold rounded-md transition text-rose-400 hover:bg-rose-500/10">Force Sell</button>
+          </div>
+        </div>
+
+        <!-- Center: 5-Card Prominent Entry, Stop Loss, TP1, TP2, TP3 Matrix -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 flex-1 font-mono">
+          <!-- ENTRY -->
+          <div class="bg-slate-950 border border-cyan-500/40 rounded-lg px-3 py-2 relative overflow-hidden">
+            <div class="flex items-center justify-between text-[10px] font-sans font-bold uppercase tracking-wider text-cyan-400">
+              <span>Entry Price</span>
+              <span id="ticket-entry-mode" class="text-[9px] px-1 rounded bg-cyan-500/10 border border-cyan-500/30">LIVE</span>
+            </div>
+            <div id="ticket-entry" class="text-base sm:text-lg font-extrabold text-white mt-0.5">$3,677.60</div>
+            <div id="ticket-entry-sub" class="text-[10px] text-slate-400 truncate">Market / Limit Trigger</div>
+          </div>
+
+          <!-- STOP LOSS -->
+          <div class="bg-slate-950 border border-rose-500/50 rounded-lg px-3 py-2">
+            <div class="flex items-center justify-between text-[10px] font-sans font-bold uppercase tracking-wider text-rose-400">
+              <span>Stop Loss</span>
+              <span id="ticket-sl-atr" class="text-[9px] text-rose-300/80">1.5x ATR</span>
+            </div>
+            <div id="ticket-sl" class="text-base sm:text-lg font-extrabold text-rose-400 mt-0.5">$3,667.93</div>
+            <div id="ticket-sl-pips" class="text-[10px] text-rose-300/90">-$9.67 (-97 pips)</div>
+          </div>
+
+          <!-- TP 1 (1.5R) -->
+          <div class="bg-slate-950 border border-emerald-500/40 rounded-lg px-3 py-2">
+            <div class="flex items-center justify-between text-[10px] font-sans font-bold uppercase tracking-wider text-emerald-400">
+              <span>Take Profit 1</span>
+              <span class="text-[9px] px-1 rounded bg-emerald-500/10 text-emerald-300">1.5R</span>
+            </div>
+            <div id="ticket-tp1" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">$3,692.11</div>
+            <div id="ticket-tp1-pips" class="text-[10px] text-emerald-300/90">+$14.51 (+145 pips)</div>
+          </div>
+
+          <!-- TP 2 (2.5R) -->
+          <div class="bg-slate-950 border border-emerald-500/40 rounded-lg px-3 py-2">
+            <div class="flex items-center justify-between text-[10px] font-sans font-bold uppercase tracking-wider text-emerald-400">
+              <span>Take Profit 2</span>
+              <span class="text-[9px] px-1 rounded bg-emerald-500/10 text-emerald-300">2.5R</span>
+            </div>
+            <div id="ticket-tp2" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">$3,701.78</div>
+            <div id="ticket-tp2-pips" class="text-[10px] text-emerald-300/90">+$24.18 (+242 pips)</div>
+          </div>
+
+          <!-- TP 3 (4.0R) -->
+          <div class="col-span-2 sm:col-span-1 bg-slate-950 border border-emerald-500/40 rounded-lg px-3 py-2">
+            <div class="flex items-center justify-between text-[10px] font-sans font-bold uppercase tracking-wider text-emerald-400">
+              <span>Take Profit 3</span>
+              <span class="text-[9px] px-1 rounded bg-emerald-500/10 text-emerald-300">4.0R</span>
+            </div>
+            <div id="ticket-tp3" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">$3,716.28</div>
+            <div id="ticket-tp3-pips" class="text-[10px] text-emerald-300/90">+$38.68 (+387 pips)</div>
+          </div>
+        </div>
+
+        <!-- Right: Custom Broker Quote Override & Quick MT4/MT5 Copy -->
+        <div class="flex flex-col sm:flex-row xl:flex-col items-stretch sm:items-center xl:items-end justify-between gap-2 shrink-0 border-t xl:border-t-0 xl:border-l border-slate-800 pt-2.5 xl:pt-0 xl:pl-4">
+          <div class="flex items-center gap-1.5">
+            <label for="custom-broker-price" class="text-[11px] text-slate-400 whitespace-nowrap">Broker Quote ($):</label>
+            <input type="number" id="custom-broker-price" step="0.10" placeholder="e.g. 3677.60" class="w-28 bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-md px-2 py-1 font-mono text-xs text-white focus:outline-none">
+            <button type="button" id="btn-clear-broker-price" title="Return to Live Feed Price" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 border border-slate-700 hidden">
+              Live
+            </button>
+          </div>
+          <button id="btn-copy-mt4" type="button" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/15 transition flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+            <span id="copy-mt4-text">Copy MT4/MT5 Ticket</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Left / Center Column: Interactive Candlestick Chart + RSI & MACD Sub-panels (8 cols on lg) -->
+    <div class="lg:col-span-8 flex flex-col gap-3">
+      
+      <!-- Chart Toolbar & Overlays -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-400 font-medium mr-1">Overlays:</span>
+          <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-950 border border-cyan-500/40 cursor-pointer hover:border-cyan-400">
+            <input type="checkbox" id="toggle-trade-zones" checked class="accent-cyan-400 rounded">
+            <span class="w-2.5 h-2 rounded-xs bg-emerald-500/40 border border-emerald-400 inline-block"></span>
+            <span class="font-semibold text-cyan-300">Entry / SL / TP Zones</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="toggle-ema-fast" checked class="accent-cyan-400 rounded">
+            <span class="w-2.5 h-0.5 bg-cyan-400 inline-block"></span>
+            <span id="label-ema-fast" class="font-mono text-slate-300">EMA 21</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="toggle-ema-mid" checked class="accent-amber-400 rounded">
+            <span class="w-2.5 h-0.5 bg-amber-400 inline-block"></span>
+            <span id="label-ema-mid" class="font-mono text-slate-300">EMA 50</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="toggle-ema-slow" checked class="accent-purple-400 rounded">
+            <span class="w-2.5 h-0.5 bg-purple-400 inline-block"></span>
+            <span id="label-ema-slow" class="font-mono text-slate-300">EMA 200</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="toggle-sr" checked class="accent-slate-300 rounded">
+            <span class="w-2.5 h-0.5 border-t border-dashed border-slate-400 inline-block"></span>
+            <span class="text-slate-300">S/R Levels</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <input type="checkbox" id="toggle-signals" checked class="accent-emerald-400 rounded">
+            <span class="text-emerald-400 font-bold">▲</span><span class="text-rose-400 font-bold">▼</span>
+            <span class="text-slate-300">Signals</span>
+          </label>
+        </div>
+
+        <!-- Crosshair OHLC Readout -->
+        <div id="crosshair-ohlc" class="font-mono text-[11px] text-slate-400 flex items-center gap-2.5 bg-slate-950/90 px-2.5 py-1 rounded border border-slate-800/80">
+          <span>O: <strong class="text-slate-200" id="ohlc-o">-</strong></span>
+          <span>H: <strong class="text-slate-200" id="ohlc-h">-</strong></span>
+          <span>L: <strong class="text-slate-200" id="ohlc-l">-</strong></span>
+          <span>C: <strong class="text-slate-200" id="ohlc-c">-</strong></span>
+        </div>
+      </div>
+
+      <!-- Main Multi-Panel Chart Container -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden shadow-xl flex flex-col">
+        <!-- Main Candlestick Panel -->
+        <div class="relative w-full h-[330px] sm:h-[380px] border-b border-slate-800/80" id="main-chart-container">
+          <canvas id="price-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+          <div class="absolute top-2.5 left-3 pointer-events-none flex items-center gap-2 text-[11px] font-mono bg-slate-950/70 backdrop-blur-sm px-2 py-0.5 rounded border border-slate-800/80">
+            <span class="text-amber-400 font-semibold">XAU/USD</span>
+            <span id="chart-tf-label" class="text-slate-400">1H</span>
+            <span class="text-slate-600">|</span>
+            <span id="chart-regime-label" class="text-slate-300">Bullish Trend</span>
+          </div>
+        </div>
+
+        <!-- Sub-Panel 1: RSI (14) -->
+        <div class="relative w-full h-[115px] border-b border-slate-800/80" id="rsi-chart-container">
+          <canvas id="rsi-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+          <div class="absolute top-1.5 left-3 pointer-events-none flex items-center gap-2 text-[11px] font-mono bg-slate-950/75 px-2 py-0.5 rounded">
+            <span class="text-slate-400">RSI (<span id="rsi-period-label">14</span>):</span>
+            <span id="rsi-live-val" class="font-bold text-amber-400">58.4</span>
+          </div>
+        </div>
+
+        <!-- Sub-Panel 2: MACD (12, 26, 9) -->
+        <div class="relative w-full h-[125px]" id="macd-chart-container">
+          <canvas id="macd-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+          <div class="absolute top-1.5 left-3 pointer-events-none flex items-center gap-2 text-[11px] font-mono bg-slate-950/75 px-2 py-0.5 rounded">
+            <span class="text-slate-400">MACD (12,26,9):</span>
+            <span id="macd-live-val" class="font-bold text-cyan-400">+2.14</span>
+            <span class="text-slate-500">Sig:</span>
+            <span id="macd-sig-val" class="font-bold text-amber-400">+1.65</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visible Window Backtest & Strategy Parameter Customization Card -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+              Strategy Calibration & Visible Window Backtest
+            </h2>
+            <p class="text-xs text-slate-400">Adjust indicator thresholds to dynamically recalculate signals & historical performance.</p>
+          </div>
+          <!-- Backtest Summary Pills -->
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+            <div class="bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg">
+              <span class="text-slate-400">Signals:</span>
+              <strong id="bt-total" class="text-white ml-1">12</strong>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg">
+              <span class="text-slate-400">Win Rate:</span>
+              <strong id="bt-winrate" class="text-emerald-400 ml-1">66.7%</strong>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg">
+              <span class="text-slate-400">Profit Factor:</span>
+              <strong id="bt-pf" class="text-amber-400 ml-1">2.14</strong>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg">
+              <span class="text-slate-400">Net R:</span>
+              <strong id="bt-netr" class="text-emerald-400 ml-1">+9.5R</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parameter Sliders Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+          <!-- Fast EMA -->
+          <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800/80">
+            <div class="flex justify-between mb-1.5">
+              <label for="param-ema-fast" class="text-slate-300 font-medium">Fast EMA Period</label>
+              <span id="val-ema-fast" class="font-mono font-bold text-cyan-400">21</span>
+            </div>
+            <input type="range" id="param-ema-fast" min="8" max="35" value="21" class="w-full">
+          </div>
+
+          <!-- Trend EMA -->
+          <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800/80">
+            <div class="flex justify-between mb-1.5">
+              <label for="param-ema-mid" class="text-slate-300 font-medium">Medium EMA Period</label>
+              <span id="val-ema-mid" class="font-mono font-bold text-amber-400">50</span>
+            </div>
+            <input type="range" id="param-ema-mid" min="36" max="100" value="50" class="w-full">
+          </div>
+
+          <!-- Macro EMA -->
+          <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800/80">
+            <div class="flex justify-between mb-1.5">
+              <label for="param-ema-slow" class="text-slate-300 font-medium">Macro EMA Period</label>
+              <span id="val-ema-slow" class="font-mono font-bold text-purple-400">200</span>
+            </div>
+            <input type="range" id="param-ema-slow" min="100" max="250" step="10" value="200" class="w-full">
+          </div>
+
+          <!-- RSI Overbought -->
+          <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800/80">
+            <div class="flex justify-between mb-1.5">
+              <label for="param-rsi-ob" class="text-slate-300 font-medium">RSI Overbought Level</label>
+              <span id="val-rsi-ob" class="font-mono font-bold text-rose-400">70</span>
+            </div>
+            <input type="range" id="param-rsi-ob" min="60" max="85" value="70" class="w-full">
+          </div>
+
+          <!-- RSI Oversold -->
+          <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800/80">
+            <div class="flex justify-between mb-1.5">
+              <label for="param-rsi-os" class="text-slate-300 font-medium">RSI Oversold Level</label>
+              <span id="val-rsi-os" class="font-mono font-bold text-emerald-400">30</span>
+            </div>
+            <input type="range" id="param-rsi-os" min="15" max="40" value="30" class="w-full">
+          </div>
+
+          <!-- ATR Stop Loss Multiplier -->
+          <div class="bg-slate-950/70 p-3 rounded-lg border border-slate-800/80">
+            <div class="flex justify-between mb-1.5">
+              <label for="param-atr-mult" class="text-slate-300 font-medium">ATR Stop-Loss Multiplier</label>
+              <span id="val-atr-mult" class="font-mono font-bold text-amber-400">1.5x</span>
+            </div>
+            <input type="range" id="param-atr-mult" min="0.8" max="3.0" step="0.1" value="1.5" class="w-full">
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Multi-Indicator Confluence Engine & Trade Setup / Risk Calculator (4 cols on lg) -->
+    <div class="lg:col-span-4 flex flex-col gap-4">
+
+      <!-- 1. Multi-Indicator Confluence Signal Gauge & Decision Card -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Confluence Signal Engine
+          </h2>
+          <span id="signal-timestamp" class="font-mono text-[11px] text-slate-400">Updated: Just now</span>
+        </div>
+
+        <!-- SVG Semicircular Signal Gauge -->
+        <div class="relative flex flex-col items-center justify-center my-2">
+          <svg viewBox="0 0 260 140" class="w-full max-w-[260px] overflow-visible">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#f43f5e" />
+                <stop offset="28%" stop-color="#fb7185" />
+                <stop offset="50%" stop-color="#94a3b8" />
+                <stop offset="72%" stop-color="#34d399" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+            </defs>
+            <!-- Background Track -->
+            <path d="M 20 125 A 110 110 0 0 1 240 125" fill="none" stroke="#1e293b" stroke-width="16" stroke-linecap="round" />
+            <!-- Colored Gradient Arc -->
+            <path d="M 20 125 A 110 110 0 0 1 240 125" fill="none" stroke="url(#gaugeGrad)" stroke-width="16" stroke-linecap="round" opacity="0.9" />
+            
+            <!-- Gauge Ticks -->
+            <g stroke="#090d16" stroke-width="2">
+              <line x1="52" y1="47" x2="62" y2="57" />
+              <line x1="130" y1="15" x2="130" y2="29" />
+              <line x1="208" y1="47" x2="198" y2="57" />
+            </g>
+
+            <!-- Needle Group -->
+            <g id="gauge-needle" transform="translate(130, 125) rotate(0)">
+              <polygon points="-4,0 0,-96 4,0" fill="#fbbf24" />
+              <circle cx="0" cy="0" r="8" fill="#0f172a" stroke="#fbbf24" stroke-width="3" />
+            </g>
+
+            <!-- Labels -->
+            <text x="15" y="139" fill="#f43f5e" font-size="9" font-weight="700" text-anchor="middle">STRONG SELL</text>
+            <text x="130" y="9" fill="#94a3b8" font-size="9" font-weight="600" text-anchor="middle">NEUTRAL</text>
+            <text x="245" y="139" fill="#10b981" font-size="9" font-weight="700" text-anchor="middle">STRONG BUY</text>
+          </svg>
+
+          <!-- Primary Actionable Verdict Pill -->
+          <div class="text-center -mt-2">
+            <div id="verdict-badge" class="inline-block px-4 py-1.5 rounded-lg font-extrabold text-base tracking-wide uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-lg">
+              BUY SIGNAL
+            </div>
+            <div class="text-xs text-slate-400 mt-1.5 font-mono">
+              Confluence Score: <strong id="confluence-score" class="text-white">+54</strong> / 100
+            </div>
+          </div>
+        </div>
+
+        <!-- Factor Breakdown Table -->
+        <div class="mt-3 border border-slate-800 rounded-lg overflow-hidden bg-slate-950/70">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400 bg-slate-900/60">
+                <th class="py-2 px-2.5">Indicator</th>
+                <th class="py-2 px-2">Reading</th>
+                <th class="py-2 px-2">Weight</th>
+                <th class="py-2 px-2.5 text-right">Bias</th>
+              </tr>
+            </thead>
+            <tbody id="factor-table-body" class="divide-y divide-slate-800/60 font-mono">
+              <!-- Populated dynamically by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. Automated Trade Setup & Position Risk Calculator -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-xl flex-1 flex flex-col justify-between">
+          <!-- Entry / SL / TP1 / TP2 / TP3 Grid -->
+          <div class="grid grid-cols-2 gap-2.5 mb-4 font-mono">
+            <div class="col-span-2 bg-slate-950 border border-cyan-500/40 rounded-lg p-2.5 flex items-center justify-between">
+              <div>
+                <div class="text-[10px] text-cyan-400 uppercase font-sans font-semibold">Suggested Entry</div>
+                <div id="setup-entry" class="text-base font-bold text-white mt-0.5">$3,677.60</div>
+              </div>
+              <div class="text-right">
+                <span id="setup-entry-badge" class="text-[10px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Market Execution</span>
+                <div class="text-[10px] text-slate-400 mt-1">ATR (14): <span id="setup-atr-val">$6.45</span></div>
+              </div>
+            </div>
+
+            <div class="bg-slate-950 border border-rose-500/40 rounded-lg p-2.5">
+              <div class="text-[10px] text-rose-400 uppercase font-sans font-semibold">Stop Loss (<span id="sl-atr-label">1.5x ATR</span>)</div>
+              <div id="setup-sl" class="text-sm font-bold text-rose-400 mt-0.5">$3,667.93</div>
+              <div id="setup-sl-dist" class="text-[10px] text-slate-400 mt-0.5">-$9.67 (-97 pips)</div>
+            </div>
+
+            <div class="bg-slate-950 border border-emerald-500/40 rounded-lg p-2.5">
+              <div class="text-[10px] text-emerald-400 uppercase font-sans font-semibold">Take Profit 1 (1.5R)</div>
+              <div id="setup-tp1" class="text-sm font-bold text-emerald-400 mt-0.5">$3,692.11</div>
+              <div id="setup-tp1-dist" class="text-[10px] text-slate-400 mt-0.5">+$14.51 (+145 pips)</div>
+            </div>
+
+            <div class="bg-slate-950 border border-emerald-500/40 rounded-lg p-2.5">
+              <div class="text-[10px] text-emerald-400 uppercase font-sans font-semibold">Take Profit 2 (2.5R)</div>
+              <div id="setup-tp2" class="text-sm font-bold text-emerald-400 mt-0.5">$3,701.78</div>
+              <div id="setup-tp2-dist" class="text-[10px] text-slate-400 mt-0.5">+$24.18 (+242 pips)</div>
+            </div>
+
+            <div class="bg-slate-950 border border-emerald-500/40 rounded-lg p-2.5">
+              <div class="text-[10px] text-emerald-400 uppercase font-sans font-semibold">Take Profit 3 (4.0R)</div>
+              <div id="setup-tp3" class="text-sm font-bold text-emerald-400 mt-0.5">$3,716.28</div>
+              <div id="setup-tp3-dist" class="text-[10px] text-slate-400 mt-0.5">+$38.68 (+387 pips)</div>
+            </div>
+          </div>
+
+          <!-- Interactive Risk Inputs -->
+          <div class="border-t border-slate-800 pt-3">
+            <div class="text-xs font-semibold text-slate-300 mb-2.5">Position Sizing Parameters</div>
+            <div class="grid grid-cols-3 gap-2 text-xs mb-3">
+              <div>
+                <label for="risk-balance" class="block text-[11px] text-slate-400 mb-1">Balance ($)</label>
+                <input type="number" id="risk-balance" value="25000" min="100" step="500" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-white focus:outline-none focus:border-amber-500">
+              </div>
+              <div>
+                <label for="risk-percent" class="block text-[11px] text-slate-400 mb-1">Risk (%)</label>
+                <input type="number" id="risk-percent" value="1.0" min="0.1" max="10" step="0.1" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-white focus:outline-none focus:border-amber-500">
+              </div>
+              <div>
+                <label for="risk-contract" class="block text-[11px] text-slate-400 mb-1">Lot Unit</label>
+                <select id="risk-contract" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 font-mono text-white focus:outline-none focus:border-amber-500">
+                  <option value="100">Std (100 oz)</option>
+                  <option value="10">Mini (10 oz)</option>
+                  <option value="1">Micro (1 oz)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Computed Position Metrics -->
+            <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-3 space-y-2 font-mono text-xs">
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400 font-sans">Recommended Size:</span>
+                <span id="calc-lots" class="text-sm font-bold text-amber-400">0.26 Lots (25.8 oz)</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400 font-sans">Capital at Risk:</span>
+                <span id="calc-risk-usd" class="font-semibold text-rose-400">-$250.00</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400 font-sans">Reward at TP1 (1.5R):</span>
+                <span id="calc-tp1-usd" class="font-semibold text-emerald-400">+$375.00</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400 font-sans">Reward at TP2 (2.5R):</span>
+                <span id="calc-tp2-usd" class="font-semibold text-emerald-400">+$625.00</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-slate-400 font-sans">Reward at TP3 (4.0R):</span>
+                <span id="calc-tp3-usd" class="font-semibold text-emerald-400">+$1,000.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Copy Trade Ticket Button -->
+        <button id="btn-copy-setup" type="button" class="mt-3 w-full py-2 px-3 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/10 transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+          <span id="copy-btn-text">Copy Trade Execution Ticket</span>
+        </button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Educational & Quantitative Modeling Disclaimer Footer -->
+  <footer class="border-t border-slate-800/80 bg-slate-900/60 py-2.5 px-4 sm:px-6 text-[11px] text-slate-400">
+    <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+      <p>
+        <strong class="text-amber-400/90">DISCLAIMER:</strong> Simulated XAU/USD price telemetry modeled around ~$3,650–$3,745/oz (or custom user broker quote) is provided strictly for educational, algorithmic testing, and technical analysis demonstration purposes. Not financial advice.
+      </p>
+      <span class="font-mono text-slate-500 shrink-0">1 Gold Pip = $0.10/oz</span>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * XAU/USD Institutional Technical Analysis & Trade Signal Engine
+     * Self-contained quantitative charting, multi-indicator calculation, and risk engine.
+     */
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. APPLICATION STATE & CONFIGURATION
+      // ==========================================
+      const state = {
+        timeframe: '1H',
+        regime: 'bullish',
+        isPlaying: true,
+        setupMode: 'auto', // 'auto' | 'buy' | 'sell'
+        customEntryPrice: null, // Optional user broker price override
+        candles: [],
+        maxCandles: 260,
+        visibleBars: 90,
+        hoverIndex: null,
+        overlays: {
+          tradeZones: true,
+          emaFast: true,
+          emaMid: true,
+          emaSlow: true,
+          sr: true,
+          signals: true
+        },
+        params: {
+          emaFast: 21,
+          emaMid: 50,
+          emaSlow: 200,
+          rsiPeriod: 14,
+          rsiOverbought: 70,
+          rsiOversold: 30,
+          atrPeriod: 14,
+          atrMultiplier: 1.5,
+          adxPeriod: 14
+        },
+        indicators: {
+          emaFast: [],
+          emaMid: [],
+          emaSlow: [],
+          rsi: [],
+          macdLine: [],
+          signalLine: [],
+          macdHist: [],
+          atr: [],
+          adx: [],
+          supportLevels: [],
+          resistanceLevels: [],
+          signals: [] // { index, type: 'BUY' | 'SELL', price, score }
+        },
+        latestAnalysis: null,
+        latestSetup: null
+      };
+
+      const TF_CONFIG = {
+        '15M': { stepMinutes: 15, volScale: 0.45, driftScale: 0.35 },
+        '1H':  { stepMinutes: 60, volScale: 1.00, driftScale: 1.00 },
+        '4H':  { stepMinutes: 240, volScale: 1.85, driftScale: 1.75 },
+        '1D':  { stepMinutes: 1440, volScale: 3.40, driftScale: 2.90 }
+      };
+
+      // ==========================================
+      // 2. REALISTIC XAU/USD MARKET SIMULATOR
+      // ==========================================
+      function generateInitialCandles() {
+        const count = state.maxCandles;
+        const tf = TF_CONFIG[state.timeframe];
+        const candles = [];
+
+        // Anchor around current Dec 2026 XAU/USD market range (~$3,650 - $3,745)
+        let baseAnchor = 3678.00;
+        if (state.regime === 'bullish') baseAnchor = 3662.00;
+        if (state.regime === 'bearish') baseAnchor = 3718.00;
+        if (state.regime === 'ranging') baseAnchor = 3685.00;
+        if (state.regime === 'breakout') baseAnchor = 3672.00;
+
+        let price = baseAnchor;
+        const now = new Date();
+        let timeMs = now.getTime() - count * tf.stepMinutes * 60 * 1000;
+
+        for (let i = 0; i < count; i++) {
+          const progress = i / count;
+          const candle = createNextCandle(price, timeMs, i, progress);
+          candles.push(candle);
+          price = candle.close;
+          timeMs += tf.stepMinutes * 60 * 1000;
+        }
+
+        state.candles = candles;
+      }
+
+      function createNextCandle(prevClose, timestamp, index, progress = 1) {
+        const tf = TF_CONFIG[state.timeframe];
+        const baseVol = 3.2 * tf.volScale;
+        let drift = 0;
+        let volatility = baseVol;
+
+        // Regime-specific price action dynamics
+        switch (state.regime) {
+          case 'bullish':
+            // Higher highs & higher lows with periodic pullbacks
+            drift = (0.14 + Math.sin(index * 0.22) * 0.42) * tf.driftScale;
+            volatility = baseVol * (0.9 + 0.3 * Math.abs(Math.cos(index * 0.15)));
+            break;
+          case 'bearish':
+            // Lower highs & lower lows with relief bounces
+            drift = (-0.14 + Math.sin(index * 0.24) * 0.42) * tf.driftScale;
+            volatility = baseVol * (0.95 + 0.3 * Math.abs(Math.sin(index * 0.17)));
+            break;
+          case 'ranging':
+            // Mean-reverting oscillation around $3,685
+            const meanTarget = 3685.0;
+            const pull = (meanTarget - prevClose) * 0.08;
+            drift = pull + Math.sin(index * 0.45) * 0.55 * tf.driftScale;
+            volatility = baseVol * 0.72;
+            break;
+          case 'breakout':
+            // Tight compression followed by explosive directional expansion
+            if (index % 45 < 30) {
+              drift = ((3680 - prevClose) * 0.05) + (Math.random() - 0.5) * 0.2;
+              volatility = baseVol * 0.45;
+            } else {
+              const dir = Math.sin(Math.floor(index / 45) * 2.1) >= 0 ? 1 : -1;
+              drift = dir * 0.65 * tf.driftScale;
+              volatility = baseVol * 1.95;
+            }
+            break;
+        }
+
+        // Gaussian-like random shock
+        const randShock = ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 2.4;
+        const open = prevClose;
+        let close = open + drift + randShock * volatility;
+
+        // Keep price anchored realistically in the ~$3,645 - $3,745 corridor
+        if (close > 3745) close -= (close - 3745) * 0.25;
+        if (close < 3645) close += (3645 - close) * 0.25;
+
+        const bodyHigh = Math.max(open, close);
+        const bodyLow = Math.min(open, close);
+        const upperWick = Math.abs((Math.random() * 0.85 + 0.1) * volatility * 0.75);
+        const lowerWick = Math.abs((Math.random() * 0.85 + 0.1) * volatility * 0.75);
+
+        return {
+          time: timestamp,
+          open: Number(open.toFixed(2)),
+          high: Number((bodyHigh + upperWick).toFixed(2)),
+          low: Number((bodyLow - lowerWick).toFixed(2)),
+          close: Number(close.toFixed(2))
+        };
+      }
+
+      // ==========================================
+      // 3. TECHNICAL INDICATOR & CONFLUENCE ENGINE
+      // ==========================================
+      function calculateEMA(values, period) {
+        const k = 2 / (period + 1);
+        const ema = new Array(values.length).fill(null);
+        if (values.length === 0) return ema;
+
+        let sum = 0;
+        const initCount = Math.min(period, values.length);
+        for (let i = 0; i < initCount; i++) {
+          sum += values[i];
+        }
+        ema[initCount - 1] = sum / initCount;
+
+        for (let i = initCount; i < values.length; i++) {
+          ema[i] = values[i] * k + ema[i - 1] * (1 - k);
+        }
+        // Backfill early indices softly for visual continuity
+        for (let i = 0; i < initCount - 1; i++) {
+          ema[i] = ema[initCount - 1];
+        }
+        return ema;
+      }
+
+      function calculateRSI(closes, period = 14) {
+        const rsi = new Array(closes.length).fill(50);
+        if (closes.length <= period) return rsi;
+
+        let gains = 0;
+        let losses = 0;
+        for (let i = 1; i <= period; i++) {
+          const diff = closes[i] - closes[i - 1];
+          if (diff >= 0) gains += diff;
+          else losses -= diff;
+        }
+
+        let avgGain = gains / period;
+        let avgLoss = losses / period;
+
+        for (let i = period + 1; i < closes.length; i++) {
+          const diff = closes[i] - closes[i - 1];
+          const gain = diff > 0 ? diff : 0;
+          const loss = diff < 0 ? -diff : 0;
+
+          avgGain = (avgGain * (period - 1) + gain) / period;
+          avgLoss = (avgLoss * (period - 1) + loss) / period;
+
+          if (avgLoss === 0) {
+            rsi[i] = 100;
+          } else {
+            const rs = avgGain / avgLoss;
+            rsi[i] = 100 - 100 / (1 + rs);
+          }
+        }
+        return rsi;
+      }
+
+      function calculateMACD(closes, fast = 12, slow = 26, signal = 9) {
+        const emaFast = calculateEMA(closes, fast);
+        const emaSlow = calculateEMA(closes, slow);
+        const macdLine = closes.map((_, i) => emaFast[i] - emaSlow[i]);
+        const signalLine = calculateEMA(macdLine, signal);
+        const hist = macdLine.map((m, i) => m - signalLine[i]);
+        return { macdLine, signalLine, hist };
+      }
+
+      function calculateATR(candles, period = 14) {
+        const atr = new Array(candles.length).fill(0);
+        if (candles.length === 0) return atr;
+
+        const tr = candles.map((c, i) => {
+          if (i === 0) return c.high - c.low;
+          const prevClose = candles[i - 1].close;
+          return Math.max(
+            c.high - c.low,
+            Math.abs(c.high - prevClose),
+            Math.abs(c.low - prevClose)
+          );
+        });
+
+        let sum = 0;
+        for (let i = 0; i < Math.min(period, tr.length); i++) sum += tr[i];
+        let prevAtr = sum / Math.min(period, tr.length);
+
+        for (let i = 0; i < candles.length; i++) {
+          if (i < period) {
+            atr[i] = prevAtr;
+          } else {
+            prevAtr = (prevAtr * (period - 1) + tr[i]) / period;
+            atr[i] = prevAtr;
+          }
+        }
+        return atr;
+      }
+
+      function calculateADX(candles, period = 14) {
+        const adx = new Array(candles.length).fill(22);
+        if (candles.length < period * 2) return adx;
+
+        const plusDM = [0];
+        const minusDM = [0];
+        const tr = [candles[0].high - candles[0].low];
+
+        for (let i = 1; i < candles.length; i++) {
+          const upMove = candles[i].high - candles[i - 1].high;
+          const downMove = candles[i - 1].low - candles[i].low;
+          plusDM.push(upMove > downMove && upMove > 0 ? upMove : 0);
+          minusDM.push(downMove > upMove && downMove > 0 ? downMove : 0);
+
+          const prevClose = candles[i - 1].close;
+          tr.push(Math.max(
+            candles[i].high - candles[i].low,
+            Math.abs(candles[i].high - prevClose),
+            Math.abs(candles[i].low - prevClose)
+          ));
+        }
+
+        const smoothTR = calculateEMA(tr, period);
+        const smoothPlus = calculateEMA(plusDM, period);
+        const smoothMinus = calculateEMA(minusDM, period);
+
+        const dx = candles.map((_, i) => {
+          if (!smoothTR[i] || smoothTR[i] === 0) return 20;
+          const pdi = (smoothPlus[i] / smoothTR[i]) * 100;
+          const mdi = (smoothMinus[i] / smoothTR[i]) * 100;
+          const denom = pdi + mdi;
+          return denom === 0 ? 0 : (Math.abs(pdi - mdi) / denom) * 100;
+        });
+
+        return calculateEMA(dx, period);
+      }
+
+      function detectSupportResistance(candles) {
+        const recent = candles.slice(-state.visibleBars);
+        const pivotsHigh = [];
+        const pivotsLow = [];
+
+        for (let i = 3; i < recent.length - 3; i++) {
+          const h = recent[i].high;
+          const l = recent[i].low;
+          if (h > recent[i - 1].high && h > recent[i - 2].high && h > recent[i + 1].high && h > recent[i + 2].high) {
+            pivotsHigh.push(h);
+          }
+          if (l < recent[i - 1].low && l < recent[i - 2].low && l < recent[i + 1].low && l < recent[i + 2].low) {
+            pivotsLow.push(l);
+          }
+        }
+
+        // Cluster nearby levels within $4.00
+        const clusterLevels = (levels) => {
+          levels.sort((a, b) => a - b);
+          const clustered = [];
+          for (const lvl of levels) {
+            if (clustered.length === 0 || Math.abs(lvl - clustered[clustered.length - 1]) > 4.5) {
+              clustered.push(lvl);
+            } else {
+              clustered[clustered.length - 1] = (clustered[clustered.length - 1] + lvl) / 2;
+            }
+          }
+          return clustered.slice(-2);
+        };
+
+        return {
+          resistance: clusterLevels(pivotsHigh),
+          support: clusterLevels(pivotsLow)
+        };
+      }
+
+      /**
+       * Evaluates confluence score (-100 to +100) at a specific candle index
+       */
+      function evaluateConfluenceAt(index) {
+        const c = state.candles[index];
+        const prevC = index > 0 ? state.candles[index - 1] : c;
+        const emaFast = state.indicators.emaFast[index];
+        const emaMid = state.indicators.emaMid[index];
+        const emaSlow = state.indicators.emaSlow[index];
+        const rsi = state.indicators.rsi[index];
+        const macd = state.indicators.macdLine[index];
+        const macdSig = state.indicators.signalLine[index];
+        const macdHist = state.indicators.macdHist[index];
+        const prevHist = index > 0 ? state.indicators.macdHist[index - 1] : macdHist;
+        const atr = state.indicators.atr[index];
+        const adx = state.indicators.adx[index];
+
+        // 1. Trend Filter: Price vs EMA 50 & EMA 200 (Weight: 35%)
+        let trendScore = 0;
+        let trendLabel = 'Neutral';
+        if (c.close > emaMid && c.close > emaSlow) {
+          trendScore = emaFast > emaMid ? 100 : 75;
+          trendLabel = 'Bullish';
+        } else if (c.close < emaMid && c.close < emaSlow) {
+          trendScore = emaFast < emaMid ? -100 : -75;
+          trendLabel = 'Bearish';
+        } else if (c.close > emaSlow) {
+          trendScore = 30;
+          trendLabel = 'Mild Bull';
+        } else {
+          trendScore = -30;
+          trendLabel = 'Mild Bear';
+        }
+
+        // 2. Momentum: RSI (14) (Weight: 25%)
+        let rsiScore = 0;
+        let rsiLabel = 'Neutral';
+        const ob = state.params.rsiOverbought;
+        const os = state.params.rsiOversold;
+        if (rsi <= os) {
+          rsiScore = 95; // Oversold bounce opportunity
+          rsiLabel = 'Oversold (Buy)';
+        } else if (rsi >= ob) {
+          rsiScore = -95; // Overbought reversal risk
+          rsiLabel = 'Overbought (Sell)';
+        } else if (rsi > 53) {
+          rsiScore = ((rsi - 50) / (ob - 50)) * 65;
+          rsiLabel = 'Bullish Mom.';
+        } else if (rsi < 47) {
+          rsiScore = -((50 - rsi) / (50 - os)) * 65;
+          rsiLabel = 'Bearish Mom.';
+        }
+
+        // 3. Trend Momentum: MACD (12, 26, 9) (Weight: 25%)
+        let macdScore = 0;
+        let macdLabel = 'Neutral';
+        const histExpanding = Math.abs(macdHist) > Math.abs(prevHist);
+        if (macd > macdSig && macdHist > 0) {
+          macdScore = histExpanding ? 95 : 65;
+          macdLabel = 'Bullish Cross';
+        } else if (macd < macdSig && macdHist < 0) {
+          macdScore = histExpanding ? -95 : -65;
+          macdLabel = 'Bearish Cross';
+        }
+
+        // 4. Volatility & Trend Strength: ADX (14) & ATR (14) (Weight: 15%)
+        // ADX amplifies the directional conviction when > 23
+        const directionalSign = Math.sign(trendScore + macdScore) || 1;
+        let strengthScore = 0;
+        let strengthLabel = 'Weak Trend';
+        if (adx >= 25) {
+          strengthScore = directionalSign * Math.min(100, (adx / 45) * 100);
+          strengthLabel = adx >= 35 ? 'Strong Trend' : 'Active Trend';
+        } else {
+          strengthScore = directionalSign * 15;
+          strengthLabel = 'Consolidating';
+        }
+
+        const composite = Math.round(
+          trendScore * 0.35 +
+          rsiScore * 0.25 +
+          macdScore * 0.25 +
+          strengthScore * 0.15
+        );
+
+        const clampedScore = Math.max(-100, Math.min(100, composite));
+
+        let rating = 'NEUTRAL';
+        if (clampedScore >= 52) rating = 'STRONG BUY';
+        else if (clampedScore >= 20) rating = 'BUY';
+        else if (clampedScore <= -52) rating = 'STRONG SELL';
+        else if (clampedScore <= -20) rating = 'SELL';
+
+        return {
+          score: clampedScore,
+          rating,
+          factors: [
+            {
+              name: `Trend (EMA ${state.params.emaMid}/${state.params.emaSlow})`,
+              reading: c.close > emaSlow ? `Above $${emaSlow.toFixed(0)}` : `Below $${emaSlow.toFixed(0)}`,
+              weight: '35%',
+              bias: trendLabel,
+              score: trendScore
+            },
+            {
+              name: `RSI (${state.params.rsiPeriod})`,
+              reading: rsi.toFixed(1),
+              weight: '25%',
+              bias: rsiLabel,
+              score: rsiScore
+            },
+            {
+              name: 'MACD (12,26,9)',
+              reading: (macdHist >= 0 ? '+' : '') + macdHist.toFixed(2),
+              weight: '25%',
+              bias: macdLabel,
+              score: macdScore
+            },
+            {
+              name: `ADX / ATR (${state.params.atrPeriod})`,
+              reading: `${adx.toFixed(1)} / $${atr.toFixed(2)}`,
+              weight: '15%',
+              bias: strengthLabel,
+              score: strengthScore
+            }
+          ]
+        };
+      }
+
+      function recalculateAll() {
+        const closes = state.candles.map(c => c.close);
+        state.indicators.emaFast = calculateEMA(closes, state.params.emaFast);
+        state.indicators.emaMid = calculateEMA(closes, state.params.emaMid);
+        state.indicators.emaSlow = calculateEMA(closes, state.params.emaSlow);
+        state.indicators.rsi = calculateRSI(closes, state.params.rsiPeriod);
+
+        const macdData = calculateMACD(closes, 12, 26, 9);
+        state.indicators.macdLine = macdData.macdLine;
+        state.indicators.signalLine = macdData.signalLine;
+        state.indicators.macdHist = macdData.hist;
+
+        state.indicators.atr = calculateATR(state.candles, state.params.atrPeriod);
+        state.indicators.adx = calculateADX(state.candles, state.params.adxPeriod);
+
+        const sr = detectSupportResistance(state.candles);
+        state.indicators.supportLevels = sr.support;
+        state.indicators.resistanceLevels = sr.resistance;
+
+        // Generate historical & live confluence entry markers (debounced so arrows are clean & actionable)
+        const signals = [];
+        let lastSignalType = null;
+        let lastSignalIdx = -10;
+
+        for (let i = 15; i < state.candles.length; i++) {
+          const evalRes = evaluateConfluenceAt(i);
+          const isBuy = evalRes.score >= 28;
+          const isSell = evalRes.score <= -28;
+
+          if (isBuy && (lastSignalType !== 'BUY' || i - lastSignalIdx >= 14)) {
+            signals.push({
+              index: i,
+              type: 'BUY',
+              price: state.candles[i].low,
+              entryPrice: state.candles[i].close,
+              atr: state.indicators.atr[i],
+              score: evalRes.score
+            });
+            lastSignalType = 'BUY';
+            lastSignalIdx = i;
+          } else if (isSell && (lastSignalType !== 'SELL' || i - lastSignalIdx >= 14)) {
+            signals.push({
+              index: i,
+              type: 'SELL',
+              price: state.candles[i].high,
+              entryPrice: state.candles[i].close,
+              atr: state.indicators.atr[i],
+              score: evalRes.score
+            });
+            lastSignalType = 'SELL';
+            lastSignalIdx = i;
+          }
+        }
+
+        state.indicators.signals = signals;
+        state.latestAnalysis = evaluateConfluenceAt(state.candles.length - 1);
+
+        updateBacktestMetrics();
+        updateDashboardUI();
+        updateTradeSetupUI();
+        renderAllCharts();
+      }
+
+      // ==========================================
+      // 4. VISIBLE WINDOW BACKTEST ENGINE
+      // ==========================================
+      function updateBacktestMetrics() {
+        const startIdx = Math.max(0, state.candles.length - state.visibleBars);
+        const visibleSignals = state.indicators.signals.filter(s => s.index >= startIdx && s.index < state.candles.length - 2);
+
+        let wins = 0;
+        let losses = 0;
+        let grossProfitR = 0;
+        let grossLossR = 0;
+
+        for (const sig of visibleSignals) {
+          const slDist = sig.atr * state.params.atrMultiplier;
+          const tpDist = slDist * 1.5; // Evaluate against TP1 (1.5R)
+          let outcome = 0;
+
+          for (let j = sig.index + 1; j < state.candles.length; j++) {
+            const bar = state.candles[j];
+            if (sig.type === 'BUY') {
+              if (bar.low <= sig.entryPrice - slDist) {
+                outcome = -1;
+                break;
+              }
+              if (bar.high >= sig.entryPrice + tpDist) {
+                outcome = 1.5;
+                break;
+              }
+            } else {
+              if (bar.high >= sig.entryPrice + slDist) {
+                outcome = -1;
+                break;
+              }
+              if (bar.low <= sig.entryPrice - tpDist) {
+                outcome = 1.5;
+                break;
+              }
+            }
+          }
+
+          if (outcome > 0) {
+            wins++;
+            grossProfitR += outcome;
+          } else if (outcome < 0) {
+            losses++;
+            grossLossR += Math.abs(outcome);
+          }
+        }
+
+        const resolved = wins + losses;
+        const winRate = resolved > 0 ? ((wins / resolved) * 100).toFixed(1) + '%' : 'N/A';
+        const profitFactor = grossLossR > 0 ? (grossProfitR / grossLossR).toFixed(2) : (grossProfitR > 0 ? '3.00+' : '1.00');
+        const netR = grossProfitR - grossLossR;
+
+        document.getElementById('bt-total').textContent = visibleSignals.length;
+        const wrEl = document.getElementById('bt-winrate');
+        wrEl.textContent = winRate;
+        wrEl.className = resolved > 0 && (wins / resolved) >= 0.5 ? 'text-emerald-400 ml-1' : 'text-amber-400 ml-1';
+
+        document.getElementById('bt-pf').textContent = profitFactor;
+        const netEl = document.getElementById('bt-netr');
+        netEl.textContent = (netR >= 0 ? '+' : '') + netR.toFixed(1) + 'R';
+        netEl.className = netR >= 0 ? 'text-emerald-400 ml-1' : 'text-rose-400 ml-1';
+      }
+
+      // ==========================================
+      // 5. DASHBOARD & TRADE SETUP UI UPDATERS
+      // ==========================================
+      function updateDashboardUI() {
+        const lastIdx = state.candles.length - 1;
+        const latest = state.candles[lastIdx];
+        const sessionStart = state.candles[Math.max(0, lastIdx - 24)];
+        const diff = latest.close - sessionStart.close;
+        const pct = (diff / sessionStart.close) * 100;
+
+        // Header Telemetry
+        document.getElementById('header-price').textContent = `$${latest.close.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const changeEl = document.getElementById('header-change');
+        changeEl.textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(2)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+        changeEl.className = `font-mono text-xs font-semibold ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+        const recent24 = state.candles.slice(-24);
+        const sHigh = Math.max(...recent24.map(c => c.high));
+        const sLow = Math.min(...recent24.map(c => c.low));
+        document.getElementById('header-high').textContent = `$${sHigh.toFixed(2)}`;
+        document.getElementById('header-low').textContent = `$${sLow.toFixed(2)}`;
+        document.getElementById('header-atr').textContent = `$${state.indicators.atr[lastIdx].toFixed(2)}`;
+
+        // Sub-panel live tags
+        const rsiVal = state.indicators.rsi[lastIdx];
+        const rsiEl = document.getElementById('rsi-live-val');
+        rsiEl.textContent = rsiVal.toFixed(1);
+        rsiEl.className = `font-bold ${rsiVal >= state.params.rsiOverbought ? 'text-rose-400' : rsiVal <= state.params.rsiOversold ? 'text-emerald-400' : 'text-amber-400'}`;
+
+        const macdVal = state.indicators.macdLine[lastIdx];
+        const sigVal = state.indicators.signalLine[lastIdx];
+        document.getElementById('macd-live-val').textContent = `${macdVal >= 0 ? '+' : ''}${macdVal.toFixed(2)}`;
+        document.getElementById('macd-sig-val').textContent = `${sigVal >= 0 ? '+' : ''}${sigVal.toFixed(2)}`;
+
+        // Confluence Gauge & Verdict Badge
+        const analysis = state.latestAnalysis;
+        const angle = (analysis.score / 100) * 82; // -82deg to +82deg
+        document.getElementById('gauge-needle').setAttribute('transform', `translate(130, 125) rotate(${angle})`);
+        document.getElementById('confluence-score').textContent = `${analysis.score >= 0 ? '+' : ''}${analysis.score}`;
+
+        const verdictEl = document.getElementById('verdict-badge');
+        verdictEl.textContent = analysis.rating;
+        if (analysis.score >= 20) {
+          verdictEl.className = 'inline-block px-4 py-1.5 rounded-lg font-extrabold text-base tracking-wide uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shadow-lg shadow-emerald-500/10';
+        } else if (analysis.score <= -20) {
+          verdictEl.className = 'inline-block px-4 py-1.5 rounded-lg font-extrabold text-base tracking-wide uppercase bg-rose-500/15 text-rose-400 border border-rose-500/30 shadow-lg shadow-rose-500/10';
+        } else {
+          verdictEl.className = 'inline-block px-4 py-1.5 rounded-lg font-extrabold text-base tracking-wide uppercase bg-slate-800 text-slate-300 border border-slate-700 shadow-lg';
+        }
+
+        const dt = new Date(latest.time);
+        document.getElementById('signal-timestamp').textContent = `Bar: ${dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+
+        // Factor Breakdown Rows
+        const tbody = document.getElementById('factor-table-body');
+        tbody.innerHTML = analysis.factors.map(f => {
+          let badgeClass = 'text-slate-300 bg-slate-800';
+          if (f.score >= 25) badgeClass = 'text-emerald-400 bg-emerald-500/10';
+          else if (f.score <= -25) badgeClass = 'text-rose-400 bg-rose-500/10';
+
+          return `
+            <tr class="hover:bg-slate-900/60 transition-colors">
+              <td class="py-2 px-2.5 font-sans text-slate-300 font-medium">${f.name}</td>
+              <td class="py-2 px-2 text-slate-200">${f.reading}</td>
+              <td class="py-2 px-2 text-slate-400">${f.weight}</td>
+              <td class="py-2 px-2.5 text-right">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold ${badgeClass}">${f.bias}</span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function updateTradeSetupUI() {
+        const lastIdx = state.candles.length - 1;
+        const liveClose = state.candles[lastIdx].close;
+        const hasCustomEntry = state.customEntryPrice !== null && !isNaN(state.customEntryPrice) && state.customEntryPrice > 0;
+        const entry = hasCustomEntry ? state.customEntryPrice : liveClose;
+
+        const atr = state.indicators.atr[lastIdx];
+        const mult = state.params.atrMultiplier;
+        const score = state.latestAnalysis.score;
+
+        // Determine active setup direction based on Auto Signal vs Force Buy / Force Sell
+        let isLong = score >= 0;
+        if (state.setupMode === 'buy') isLong = true;
+        else if (state.setupMode === 'sell') isLong = false;
+
+        const slDist = atr * mult;
+        const tp1Dist = slDist * 1.5;
+        const tp2Dist = slDist * 2.5;
+        const tp3Dist = slDist * 4.0;
+
+        const sl = isLong ? entry - slDist : entry + slDist;
+        const tp1 = isLong ? entry + tp1Dist : entry - tp1Dist;
+        const tp2 = isLong ? entry + tp2Dist : entry - tp2Dist;
+        const tp3 = isLong ? entry + tp3Dist : entry - tp3Dist;
+
+        // Update Top Execution Banner
+        const bannerBadge = document.getElementById('banner-signal-badge');
+        const bannerSetupType = document.getElementById('banner-setup-type');
+        const bannerDesc = document.getElementById('banner-trigger-desc');
+        const dirTag = document.getElementById('setup-direction-tag');
+
+        if (state.setupMode === 'buy') {
+          bannerBadge.textContent = 'FORCED: BUY';
+          bannerBadge.className = 'px-3.5 py-2 rounded-lg font-extrabold text-sm sm:text-base tracking-wider uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-lg text-center min-w-[140px]';
+          bannerSetupType.textContent = 'MANUAL LONG SETUP OVERRIDE';
+          bannerDesc.textContent = `Bullish breakout/pullback plan anchored at $${entry.toFixed(2)} with ${mult.toFixed(1)}x ATR protection.`;
+        } else if (state.setupMode === 'sell') {
+          bannerBadge.textContent = 'FORCED: SELL';
+          bannerBadge.className = 'px-3.5 py-2 rounded-lg font-extrabold text-sm sm:text-base tracking-wider uppercase bg-rose-500/20 text-rose-400 border border-rose-500/40 shadow-lg text-center min-w-[140px]';
+          bannerSetupType.textContent = 'MANUAL SHORT SETUP OVERRIDE';
+          bannerDesc.textContent = `Bearish rejection/breakdown plan anchored at $${entry.toFixed(2)} with ${mult.toFixed(1)}x ATR protection.`;
+        } else {
+          bannerBadge.textContent = `SIGNAL: ${state.latestAnalysis.rating}`;
+          if (score >= 20) {
+            bannerBadge.className = 'px-3.5 py-2 rounded-lg font-extrabold text-sm sm:text-base tracking-wider uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-lg text-center min-w-[140px]';
+            bannerSetupType.textContent = 'CONFIRMED LONG EXECUTION';
+            bannerDesc.textContent = `Multi-indicator confluence favors BUY at $${entry.toFixed(2)} targeting 1.5R to 4.0R.`;
+          } else if (score <= -20) {
+            bannerBadge.className = 'px-3.5 py-2 rounded-lg font-extrabold text-sm sm:text-base tracking-wider uppercase bg-rose-500/20 text-rose-400 border border-rose-500/40 shadow-lg text-center min-w-[140px]';
+            bannerSetupType.textContent = 'CONFIRMED SHORT EXECUTION';
+            bannerDesc.textContent = `Multi-indicator confluence favors SELL at $${entry.toFixed(2)} targeting 1.5R to 4.0R.`;
+          } else {
+            bannerBadge.className = 'px-3.5 py-2 rounded-lg font-extrabold text-sm sm:text-base tracking-wider uppercase bg-amber-500/15 text-amber-300 border border-amber-500/40 shadow-lg text-center min-w-[140px]';
+            bannerSetupType.textContent = isLong ? 'NEUTRAL (BULLISH LEAN SETUP)' : 'NEUTRAL (BEARISH LEAN SETUP)';
+            bannerDesc.textContent = `Consolidation detected — showing ${isLong ? 'Long' : 'Short'} contingency levels or use Force Buy/Sell.`;
+          }
+        }
+
+        if (isLong) {
+          dirTag.textContent = score >= 20 || state.setupMode === 'buy' ? 'ACTIVE LONG SETUP' : 'BULLISH BIAS SETUP';
+          dirTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+        } else {
+          dirTag.textContent = score <= -20 || state.setupMode === 'sell' ? 'ACTIVE SHORT SETUP' : 'BEARISH BIAS SETUP';
+          dirTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30';
+        }
+
+        // Populate Top Ticket Cards
+        document.getElementById('ticket-entry-mode').textContent = hasCustomEntry ? 'CUSTOM QUOTE' : 'LIVE SPOT';
+        document.getElementById('ticket-entry').textContent = `$${entry.toFixed(2)}`;
+        document.getElementById('ticket-entry-sub').textContent = isLong ? 'Buy Market / Limit' : 'Sell Market / Limit';
+        document.getElementById('ticket-sl-atr').textContent = `${mult.toFixed(1)}x ATR`;
+        document.getElementById('ticket-sl').textContent = `$${sl.toFixed(2)}`;
+        document.getElementById('ticket-sl-pips').textContent = `-$${slDist.toFixed(2)} (-${(slDist * 10).toFixed(0)} pips)`;
+
+        document.getElementById('ticket-tp1').textContent = `$${tp1.toFixed(2)}`;
+        document.getElementById('ticket-tp1-pips').textContent = `+$${tp1Dist.toFixed(2)} (+${(tp1Dist * 10).toFixed(0)} pips)`;
+
+        document.getElementById('ticket-tp2').textContent = `$${tp2.toFixed(2)}`;
+        document.getElementById('ticket-tp2-pips').textContent = `+$${tp2Dist.toFixed(2)} (+${(tp2Dist * 10).toFixed(0)} pips)`;
+
+        document.getElementById('ticket-tp3').textContent = `$${tp3.toFixed(2)}`;
+        document.getElementById('ticket-tp3-pips').textContent = `+$${tp3Dist.toFixed(2)} (+${(tp3Dist * 10).toFixed(0)} pips)`;
+
+        // Populate Sidebar Trade Setup Card
+        document.getElementById('sl-atr-label').textContent = `${mult.toFixed(1)}x ATR`;
+        document.getElementById('setup-entry').textContent = `$${entry.toFixed(2)}`;
+        document.getElementById('setup-entry-badge').textContent = hasCustomEntry ? 'Broker Quote Override' : 'Market Execution';
+        document.getElementById('setup-atr-val').textContent = `$${atr.toFixed(2)}`;
+
+        document.getElementById('setup-sl').textContent = `$${sl.toFixed(2)}`;
+        document.getElementById('setup-sl-dist').textContent = `-$${slDist.toFixed(2)} (-${(slDist * 10).toFixed(0)} pips)`;
+
+        document.getElementById('setup-tp1').textContent = `$${tp1.toFixed(2)}`;
+        document.getElementById('setup-tp1-dist').textContent = `+$${tp1Dist.toFixed(2)} (+${(tp1Dist * 10).toFixed(0)} pips)`;
+
+        document.getElementById('setup-tp2').textContent = `$${tp2.toFixed(2)}`;
+        document.getElementById('setup-tp2-dist').textContent = `+$${tp2Dist.toFixed(2)} (+${(tp2Dist * 10).toFixed(0)} pips)`;
+
+        document.getElementById('setup-tp3').textContent = `$${tp3.toFixed(2)}`;
+        document.getElementById('setup-tp3-dist').textContent = `+$${tp3Dist.toFixed(2)} (+${(tp3Dist * 10).toFixed(0)} pips)`;
+
+        // Position Sizing Calculation
+        const balance = Math.max(100, parseFloat(document.getElementById('risk-balance').value) || 25000);
+        const riskPct = Math.max(0.1, parseFloat(document.getElementById('risk-percent').value) || 1.0);
+        const ozPerLot = parseFloat(document.getElementById('risk-contract').value) || 100;
+
+        const riskUsd = balance * (riskPct / 100);
+        const totalOunces = slDist > 0 ? riskUsd / slDist : 0;
+        const lots = totalOunces / ozPerLot;
+
+        const tp1Usd = riskUsd * 1.5;
+        const tp2Usd = riskUsd * 2.5;
+        const tp3Usd = riskUsd * 4.0;
+
+        document.getElementById('calc-lots').textContent = `${lots.toFixed(2)} Lots (${totalOunces.toFixed(1)} oz)`;
+        document.getElementById('calc-risk-usd').textContent = `-$${riskUsd.toFixed(2)}`;
+        document.getElementById('calc-tp1-usd').textContent = `+$${tp1Usd.toFixed(2)}`;
+        document.getElementById('calc-tp2-usd').textContent = `+$${tp2Usd.toFixed(2)}`;
+        document.getElementById('calc-tp3-usd').textContent = `+$${tp3Usd.toFixed(2)}`;
+
+        state.latestSetup = {
+          isLong,
+          direction: isLong ? 'BUY' : 'SELL',
+          directionFull: isLong ? 'BUY (LONG)' : 'SELL (SHORT)',
+          verdict: state.setupMode === 'auto' ? state.latestAnalysis.rating : `FORCED ${state.setupMode.toUpperCase()}`,
+          score: state.latestAnalysis.score,
+          timeframe: state.timeframe,
+          entry: entry.toFixed(2),
+          sl: sl.toFixed(2),
+          tp1: tp1.toFixed(2),
+          tp2: tp2.toFixed(2),
+          tp3: tp3.toFixed(2),
+          slPips: (slDist * 10).toFixed(0),
+          tp1Pips: (tp1Dist * 10).toFixed(0),
+          tp2Pips: (tp2Dist * 10).toFixed(0),
+          tp3Pips: (tp3Dist * 10).toFixed(0),
+          lots: lots.toFixed(2),
+          ounces: totalOunces.toFixed(1),
+          riskUsd: riskUsd.toFixed(2)
+        };
+      }
+
+      // ==========================================
+      // 6. HIGH-DPI HTML5 CANVAS CHART RENDERER
+      // ==========================================
+      function setupCanvas(canvas) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        return { ctx, width: rect.width, height: rect.height };
+      }
+
+      function renderAllCharts() {
+        renderPriceChart();
+        renderRSIChart();
+        renderMACDChart();
+      }
+
+      function renderPriceChart() {
+        const canvas = document.getElementById('price-canvas');
+        const { ctx, width, height } = setupCanvas(canvas);
+
+        ctx.clearRect(0, 0, width, height);
+
+        const padLeft = 12;
+        const padRight = 112; // Expanded right price axis to comfortably hold Entry/SL/TP1/TP2/TP3 pills
+        const padTop = 26;
+        const padBottom = 22;
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+
+        const startIdx = Math.max(0, state.candles.length - state.visibleBars);
+        const visibleCandles = state.candles.slice(startIdx);
+        const count = visibleCandles.length;
+        if (count === 0) return;
+
+        // Calculate price bounds including active EMAs and active Trade Zones (Entry, SL, TP1, TP2)
+        let minP = Infinity;
+        let maxP = -Infinity;
+
+        for (let i = 0; i < count; i++) {
+          const idx = startIdx + i;
+          const c = visibleCandles[i];
+          minP = Math.min(minP, c.low);
+          maxP = Math.max(maxP, c.high);
+          if (state.overlays.emaFast) {
+            minP = Math.min(minP, state.indicators.emaFast[idx]);
+            maxP = Math.max(maxP, state.indicators.emaFast[idx]);
+          }
+          if (state.overlays.emaMid) {
+            minP = Math.min(minP, state.indicators.emaMid[idx]);
+            maxP = Math.max(maxP, state.indicators.emaMid[idx]);
+          }
+          if (state.overlays.emaSlow) {
+            minP = Math.min(minP, state.indicators.emaSlow[idx]);
+            maxP = Math.max(maxP, state.indicators.emaSlow[idx]);
+          }
+        }
+
+        if (state.overlays.tradeZones && state.latestSetup) {
+          const eVal = parseFloat(state.latestSetup.entry);
+          const slVal = parseFloat(state.latestSetup.sl);
+          const tp2Val = parseFloat(state.latestSetup.tp2);
+          minP = Math.min(minP, eVal, slVal, tp2Val);
+          maxP = Math.max(maxP, eVal, slVal, tp2Val);
+        }
+
+        const margin = (maxP - minP) * 0.08 || 5;
+        minP -= margin;
+        maxP += margin;
+        const rangeP = maxP - minP;
+
+        const yOf = (price) => padTop + plotH - ((price - minP) / rangeP) * plotH;
+        const stepX = plotW / count;
+        const xOf = (i) => padLeft + i * stepX + stepX / 2;
+
+        // 1. Horizontal Grid & Price Axis
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'left';
+
+        const gridSteps = 5;
+        for (let g = 0; g <= gridSteps; g++) {
+          const p = minP + (rangeP * g) / gridSteps;
+          const y = Math.round(yOf(p)) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(padLeft, y);
+          ctx.lineTo(padLeft + plotW, y);
+          ctx.stroke();
+          ctx.fillText(p.toFixed(1), padLeft + plotW + 6, y + 3);
+        }
+
+        // 2. Support & Resistance Levels
+        if (state.overlays.sr) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1;
+
+          state.indicators.resistanceLevels.forEach(lvl => {
+            if (lvl >= minP && lvl <= maxP) {
+              const y = yOf(lvl);
+              ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+              ctx.beginPath();
+              ctx.moveTo(padLeft, y);
+              ctx.lineTo(padLeft + plotW, y);
+              ctx.stroke();
+              ctx.fillStyle = 'rgba(244, 63, 94, 0.8)';
+              ctx.fillText(`R ${lvl.toFixed(1)}`, padLeft + 6, y - 4);
+            }
+          });
+
+          state.indicators.supportLevels.forEach(lvl => {
+            if (lvl >= minP && lvl <= maxP) {
+              const y = yOf(lvl);
+              ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+              ctx.beginPath();
+              ctx.moveTo(padLeft, y);
+              ctx.lineTo(padLeft + plotW, y);
+              ctx.stroke();
+              ctx.fillStyle = 'rgba(16, 185, 129, 0.8)';
+              ctx.fillText(`S ${lvl.toFixed(1)}`, padLeft + 6, y - 4);
+            }
+          });
+          ctx.restore();
+        }
+
+        // 3. Direct Entry, Stop Loss & Take Profit (TP1, TP2, TP3) Shaded Zones & Lines
+        if (state.overlays.tradeZones && state.latestSetup) {
+          const entryVal = parseFloat(state.latestSetup.entry);
+          const slVal = parseFloat(state.latestSetup.sl);
+          const tp1Val = parseFloat(state.latestSetup.tp1);
+          const tp2Val = parseFloat(state.latestSetup.tp2);
+          const tp3Val = parseFloat(state.latestSetup.tp3);
+
+          const zoneStartX = padLeft + plotW * 0.56;
+          const zoneWidth = plotW - plotW * 0.56;
+
+          const yEntry = yOf(entryVal);
+          const ySl = yOf(slVal);
+          const yTp1 = yOf(tp1Val);
+          const yTp2 = yOf(tp2Val);
+          const yTp3 = yOf(tp3Val);
+
+          ctx.save();
+
+          // Shaded Crimson Risk Zone (Entry <-> SL)
+          const riskTop = Math.min(yEntry, ySl);
+          const riskHeight = Math.abs(ySl - yEntry);
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+          ctx.fillRect(zoneStartX, riskTop, zoneWidth, riskHeight);
+
+          // Shaded Emerald Reward Zone (Entry <-> TP2/TP3 visible)
+          const clampY = (y) => Math.max(padTop, Math.min(padTop + plotH, y));
+          const rewardTop = Math.min(clampY(yEntry), clampY(yTp2));
+          const rewardHeight = Math.abs(clampY(yTp2) - clampY(yEntry));
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+          ctx.fillRect(zoneStartX, rewardTop, zoneWidth, rewardHeight);
+
+          // Helper to draw horizontal level line + right-axis pill
+          const drawTradeLevel = (yPos, lineColor, pillBg, pillText, textColor, dashed = false) => {
+            if (yPos < padTop - 4 || yPos > padTop + plotH + 4) return;
+            ctx.save();
+            if (dashed) ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(zoneStartX, yPos);
+            ctx.lineTo(padLeft + plotW, yPos);
+            ctx.stroke();
+            ctx.restore();
+
+            // Right Axis Pill Badge
+            const pillX = padLeft + plotW + 2;
+            const pillW = padRight - 4;
+            const pillH = 16;
+            ctx.fillStyle = pillBg;
+            ctx.fillRect(pillX, yPos - pillH / 2, pillW, pillH);
+
+            ctx.fillStyle = textColor;
+            ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(pillText, pillX + 4, yPos + 3);
+          };
+
+          // Draw TP3, TP2, TP1, SL, and ENTRY lines
+          drawTradeLevel(yTp3, 'rgba(16, 185, 129, 0.75)', '#065f46', `TP3 ${tp3Val.toFixed(1)}`, '#a7f3d0', true);
+          drawTradeLevel(yTp2, '#10b981', '#059669', `TP2 ${tp2Val.toFixed(1)}`, '#ffffff', false);
+          drawTradeLevel(yTp1, '#34d399', '#10b981', `TP1 ${tp1Val.toFixed(1)}`, '#090d16', true);
+          drawTradeLevel(ySl,  '#f43f5e', '#e11d48', `SL  ${slVal.toFixed(1)}`, '#ffffff', false);
+          drawTradeLevel(yEntry, '#22d3ee', '#0891b2', `ENT ${entryVal.toFixed(1)}`, '#ffffff', true);
+
+          ctx.restore();
+        }
+
+        // 4. Candlesticks
+        const candleW = Math.max(2.5, stepX * 0.64);
+        for (let i = 0; i < count; i++) {
+          const c = visibleCandles[i];
+          const x = xOf(i);
+          const isBull = c.close >= c.open;
+          const color = isBull ? '#10b981' : '#f43f5e';
+
+          // Wick
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x, yOf(c.high));
+          ctx.lineTo(x, yOf(c.low));
+          ctx.stroke();
+
+          // Body
+          const yOpen = yOf(c.open);
+          const yClose = yOf(c.close);
+          const bodyTop = Math.min(yOpen, yClose);
+          const bodyHeight = Math.max(1.5, Math.abs(yClose - yOpen));
+
+          ctx.fillStyle = color;
+          ctx.fillRect(x - candleW / 2, bodyTop, candleW, bodyHeight);
+        }
+
+        // 5. EMA Overlays
+        const drawLine = (arr, color) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (let i = 0; i < count; i++) {
+            const val = arr[startIdx + i];
+            const x = xOf(i);
+            const y = yOf(val);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        };
+
+        if (state.overlays.emaSlow) drawLine(state.indicators.emaSlow, '#c084fc');
+        if (state.overlays.emaMid) drawLine(state.indicators.emaMid, '#fbbf24');
+        if (state.overlays.emaFast) drawLine(state.indicators.emaFast, '#22d3ee');
+
+        // 6. Buy & Sell Signal Arrows
+        if (state.overlays.signals) {
+          for (const sig of state.indicators.signals) {
+            if (sig.index >= startIdx && sig.index < startIdx + count) {
+              const localIdx = sig.index - startIdx;
+              const x = xOf(localIdx);
+              if (sig.type === 'BUY') {
+                const y = Math.min(padTop + plotH - 4, yOf(sig.price) + 14);
+                drawArrowMarker(ctx, x, y, 'UP', '#10b981');
+              } else {
+                const y = Math.max(padTop + 14, yOf(sig.price) - 14);
+                drawArrowMarker(ctx, x, y, 'DOWN', '#f43f5e');
+              }
+            }
+          }
+        }
+
+        // 7. Current Price Tag on Right Axis (shown if Trade Zones are hidden)
+        if (!state.overlays.tradeZones) {
+          const lastC = visibleCandles[count - 1];
+          const lastY = yOf(lastC.close);
+          const tagColor = lastC.close >= lastC.open ? '#10b981' : '#f43f5e';
+          ctx.fillStyle = tagColor;
+          ctx.fillRect(padLeft + plotW + 2, lastY - 9, padRight - 4, 18);
+          ctx.fillStyle = '#090d16';
+          ctx.font = 'bold 10px "JetBrains Mono", monospace';
+          ctx.fillText(lastC.close.toFixed(1), padLeft + plotW + 6, lastY + 3.5);
+        }
+
+        // 8. Time Axis Labels
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        const labelEvery = Math.max(1, Math.floor(count / 6));
+        for (let i = 0; i < count; i += labelEvery) {
+          const d = new Date(visibleCandles[i].time);
+          const label = state.timeframe === '1D'
+            ? `${d.getMonth() + 1}/${d.getDate()}`
+            : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+          ctx.fillText(label, xOf(i), height - 6);
+        }
+
+        // 9. Hover Crosshair
+        if (state.hoverIndex !== null && state.hoverIndex >= 0 && state.hoverIndex < count) {
+          const hx = xOf(state.hoverIndex);
+          const hc = visibleCandles[state.hoverIndex];
+          const hy = yOf(hc.close);
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hx, padTop);
+          ctx.lineTo(hx, padTop + plotH);
+          ctx.moveTo(padLeft, hy);
+          ctx.lineTo(padLeft + plotW, hy);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawArrowMarker(ctx, x, y, dir, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        if (dir === 'UP') {
+          ctx.moveTo(x, y - 9);
+          ctx.lineTo(x - 6, y + 2);
+          ctx.lineTo(x - 2.5, y + 2);
+          ctx.lineTo(x - 2.5, y + 8);
+          ctx.lineTo(x + 2.5, y + 8);
+          ctx.lineTo(x + 2.5, y + 2);
+          ctx.lineTo(x + 6, y + 2);
+        } else {
+          ctx.moveTo(x, y + 9);
+          ctx.lineTo(x - 6, y - 2);
+          ctx.lineTo(x - 2.5, y - 2);
+          ctx.lineTo(x - 2.5, y - 8);
+          ctx.lineTo(x + 2.5, y - 8);
+          ctx.lineTo(x + 2.5, y - 2);
+          ctx.lineTo(x + 6, y - 2);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function renderRSIChart() {
+        const canvas = document.getElementById('rsi-canvas');
+        const { ctx, width, height } = setupCanvas(canvas);
+        ctx.clearRect(0, 0, width, height);
+
+        const padLeft = 12;
+        const padRight = 112;
+        const padTop = 14;
+        const padBottom = 12;
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+
+        const startIdx = Math.max(0, state.candles.length - state.visibleBars);
+        const count = state.candles.length - startIdx;
+        if (count <= 0) return;
+
+        const yOf = (val) => padTop + plotH - (val / 100) * plotH;
+        const stepX = plotW / count;
+        const xOf = (i) => padLeft + i * stepX + stepX / 2;
+
+        const ob = state.params.rsiOverbought;
+        const os = state.params.rsiOversold;
+
+        // Shaded OB/OS Band
+        const yOb = yOf(ob);
+        const yOs = yOf(os);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.06)';
+        ctx.fillRect(padLeft, yOb, plotW, yOs - yOb);
+
+        // OB & OS Dashed Lines
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1;
+        ctx.font = '9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(padLeft, yOb);
+        ctx.lineTo(padLeft + plotW, yOb);
+        ctx.stroke();
+        ctx.fillStyle = '#fb7185';
+        ctx.fillText(ob, padLeft + plotW + 6, yOb + 3);
+
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(padLeft, yOs);
+        ctx.lineTo(padLeft + plotW, yOs);
+        ctx.stroke();
+        ctx.fillStyle = '#34d399';
+        ctx.fillText(os, padLeft + plotW + 6, yOs + 3);
+        ctx.restore();
+
+        // RSI Line
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = 0; i < count; i++) {
+          const val = state.indicators.rsi[startIdx + i];
+          const x = xOf(i);
+          const y = yOf(val);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Crosshair vertical sync
+        if (state.hoverIndex !== null && state.hoverIndex >= 0 && state.hoverIndex < count) {
+          const hx = xOf(state.hoverIndex);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hx, 0);
+          ctx.lineTo(hx, height);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function renderMACDChart() {
+        const canvas = document.getElementById('macd-canvas');
+        const { ctx, width, height } = setupCanvas(canvas);
+        ctx.clearRect(0, 0, width, height);
+
+        const padLeft = 12;
+        const padRight = 112;
+        const padTop = 16;
+        const padBottom = 12;
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+
+        const startIdx = Math.max(0, state.candles.length - state.visibleBars);
+        const count = state.candles.length - startIdx;
+        if (count <= 0) return;
+
+        let maxAbs = 0.5;
+        for (let i = 0; i < count; i++) {
+          const idx = startIdx + i;
+          maxAbs = Math.max(
+            maxAbs,
+            Math.abs(state.indicators.macdLine[idx]),
+            Math.abs(state.indicators.signalLine[idx]),
+            Math.abs(state.indicators.macdHist[idx])
+          );
+        }
+        maxAbs *= 1.15;
+
+        const yZero = padTop + plotH / 2;
+        const yOf = (val) => yZero - (val / maxAbs) * (plotH / 2);
+        const stepX = plotW / count;
+        const xOf = (i) => padLeft + i * stepX + stepX / 2;
+
+        // Zero Line
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.4)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, yZero);
+        ctx.lineTo(padLeft + plotW, yZero);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('0.0', padLeft + plotW + 6, yZero + 3);
+
+        // Histogram Bars
+        const barW = Math.max(2, stepX * 0.58);
+        for (let i = 0; i < count; i++) {
+          const hVal = state.indicators.macdHist[startIdx + i];
+          const x = xOf(i);
+          const yVal = yOf(hVal);
+          ctx.fillStyle = hVal >= 0 ? 'rgba(16, 185, 129, 0.55)' : 'rgba(244, 63, 94, 0.55)';
+          const top = Math.min(yZero, yVal);
+          const h = Math.max(1, Math.abs(yVal - yZero));
+          ctx.fillRect(x - barW / 2, top, barW, h);
+        }
+
+        // MACD Line & Signal Line
+        const drawCurve = (arr, color) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          for (let i = 0; i < count; i++) {
+            const x = xOf(i);
+            const y = yOf(arr[startIdx + i]);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        };
+
+        drawCurve(state.indicators.macdLine, '#22d3ee');
+        drawCurve(state.indicators.signalLine, '#fbbf24');
+
+        // Crosshair vertical sync
+        if (state.hoverIndex !== null && state.hoverIndex >= 0 && state.hoverIndex < count) {
+          const hx = xOf(state.hoverIndex);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hx, 0);
+          ctx.lineTo(hx, height);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // ==========================================
+      // 7. LIVE TICK & STEP SIMULATION
+      // ==========================================
+      function stepForwardOneCandle() {
+        const last = state.candles[state.candles.length - 1];
+        const tf = TF_CONFIG[state.timeframe];
+        const nextTime = last.time + tf.stepMinutes * 60 * 1000;
+        const nextCandle = createNextCandle(last.close, nextTime, state.candles.length);
+        state.candles.push(nextCandle);
+        if (state.candles.length > state.maxCandles) {
+          state.candles.shift();
+        }
+        recalculateAll();
+      }
+
+      function simulateMicroTick() {
+        if (!state.isPlaying || state.candles.length === 0) return;
+        const lastIdx = state.candles.length - 1;
+        const c = state.candles[lastIdx];
+        const tf = TF_CONFIG[state.timeframe];
+
+        // Subtle live intra-candle price fluctuation around ~$3,650-$3,745
+        const tickDelta = (Math.random() - 0.495) * 0.65 * tf.volScale;
+        let nextClose = c.close + tickDelta;
+        if (nextClose > 3745) nextClose = 3745;
+        if (nextClose < 3645) nextClose = 3645;
+
+        c.close = Number(nextClose.toFixed(2));
+        c.high = Number(Math.max(c.high, c.close).toFixed(2));
+        c.low = Number(Math.min(c.low, c.close).toFixed(2));
+
+        // Every ~6 ticks, close the bar and start a new candle
+        if (Math.random() < 0.16) {
+          stepForwardOneCandle();
+        } else {
+          recalculateAll();
+        }
+      }
+
+      // ==========================================
+      // 8. EVENT LISTENERS & INTERACTIVITY
+      // ==========================================
+      function copyTradeTicketToClipboard(feedbackEl, defaultLabel) {
+        if (!state.latestSetup) return;
+        const s = state.latestSetup;
+        const ticket = [
+          `XAUUSD ${s.direction} (${s.timeframe}) | Entry: ${s.entry} | SL: ${s.sl} (-${s.slPips}p) | TP1: ${s.tp1} (+${s.tp1Pips}p) | TP2: ${s.tp2} (+${s.tp2Pips}p) | TP3: ${s.tp3} (+${s.tp3Pips}p) | Lots: ${s.lots} (Risk: $${s.riskUsd})`
+        ].join('\n');
+
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = ticket;
+        tempTextarea.style.position = 'fixed';
+        tempTextarea.style.opacity = '0';
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+        try {
+          document.execCommand('copy');
+          feedbackEl.textContent = 'Copied MT4/MT5 Ticket!';
+          setTimeout(() => {
+            feedbackEl.textContent = defaultLabel;
+          }, 2200);
+        } catch (err) {
+          console.warn('Clipboard copy failed:', err);
+        }
+        document.body.removeChild(tempTextarea);
+      }
+
+      function bindEvents() {
+        // Setup Direction Mode Buttons (Auto Signal / Force Buy / Force Sell)
+        document.querySelectorAll('.setup-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.setupMode = btn.dataset.mode;
+            document.querySelectorAll('.setup-mode-btn').forEach(b => {
+              const m = b.dataset.mode;
+              if (m === state.setupMode) {
+                if (m === 'buy') b.className = 'setup-mode-btn px-2.5 py-1 text-[11px] font-bold rounded-md transition bg-emerald-500 text-slate-950 shadow';
+                else if (m === 'sell') b.className = 'setup-mode-btn px-2.5 py-1 text-[11px] font-bold rounded-md transition bg-rose-500 text-white shadow';
+                else b.className = 'setup-mode-btn px-2.5 py-1 text-[11px] font-bold rounded-md transition bg-amber-500 text-slate-950 shadow';
+              } else {
+                if (m === 'buy') b.className = 'setup-mode-btn px-2.5 py-1 text-[11px] font-bold rounded-md transition text-emerald-400 hover:bg-emerald-500/10';
+                else if (m === 'sell') b.className = 'setup-mode-btn px-2.5 py-1 text-[11px] font-bold rounded-md transition text-rose-400 hover:bg-rose-500/10';
+                else b.className = 'setup-mode-btn px-2.5 py-1 text-[11px] font-bold rounded-md transition text-slate-400 hover:text-white';
+              }
+            });
+            updateTradeSetupUI();
+            renderPriceChart();
+          });
+        });
+
+        // Custom Broker Price Override Input
+        const brokerInput = document.getElementById('custom-broker-price');
+        const clearBrokerBtn = document.getElementById('btn-clear-broker-price');
+
+        brokerInput.addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          if (!isNaN(val) && val > 100) {
+            state.customEntryPrice = val;
+            clearBrokerBtn.classList.remove('hidden');
+          } else {
+            state.customEntryPrice = null;
+            clearBrokerBtn.classList.add('hidden');
+          }
+          updateTradeSetupUI();
+          renderPriceChart();
+        });
+
+        clearBrokerBtn.addEventListener('click', () => {
+          brokerInput.value = '';
+          state.customEntryPrice = null;
+          clearBrokerBtn.classList.add('hidden');
+          updateTradeSetupUI();
+          renderPriceChart();
+        });
+
+        // Top Banner MT4/MT5 Copy Button
+        document.getElementById('btn-copy-mt4').addEventListener('click', () => {
+          copyTradeTicketToClipboard(document.getElementById('copy-mt4-text'), 'Copy MT4/MT5 Ticket');
+        });
+
+        // Timeframe buttons
+        document.querySelectorAll('.tf-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.tf-btn').forEach(b => {
+              b.className = 'tf-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors text-slate-400 hover:text-white';
+            });
+            btn.className = 'tf-btn px-2.5 py-1 text-xs font-semibold rounded-md transition-colors bg-amber-500 text-slate-950 shadow';
+            state.timeframe = btn.dataset.tf;
+            document.getElementById('chart-tf-label').textContent = state.timeframe;
+            generateInitialCandles();
+            recalculateAll();
+          });
+        });
+
+        // Market Regime selector
+        const regimeSelect = document.getElementById('regime-select');
+        regimeSelect.addEventListener('change', (e) => {
+          state.regime = e.target.value;
+          const label = regimeSelect.options[regimeSelect.selectedIndex].text.replace('Regime: ', '');
+          document.getElementById('chart-regime-label').textContent = label;
+          generateInitialCandles();
+          recalculateAll();
+        });
+
+        // Play / Pause toggle
+        const playBtn = document.getElementById('btn-play-pause');
+        playBtn.addEventListener('click', () => {
+          state.isPlaying = !state.isPlaying;
+          document.getElementById('play-icon').textContent = state.isPlaying ? '❚❚' : '▶';
+          document.getElementById('play-text').textContent = state.isPlaying ? 'Pause' : 'Resume';
+          const badge = document.getElementById('live-status-badge');
+          const statusText = document.getElementById('live-status-text');
+          if (state.isPlaying) {
+            badge.className = 'flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+            statusText.textContent = 'LIVE FEED';
+          } else {
+            badge.className = 'flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20';
+            statusText.textContent = 'PAUSED';
+          }
+        });
+
+        // Step +1 Bar
+        document.getElementById('btn-step').addEventListener('click', () => {
+          stepForwardOneCandle();
+        });
+
+        // Reset / New Market Data
+        document.getElementById('btn-reset').addEventListener('click', () => {
+          generateInitialCandles();
+          recalculateAll();
+        });
+
+        // Overlay Checkboxes
+        document.getElementById('toggle-trade-zones').addEventListener('change', (e) => {
+          state.overlays.tradeZones = e.target.checked;
+          renderPriceChart();
+        });
+        document.getElementById('toggle-ema-fast').addEventListener('change', (e) => {
+          state.overlays.emaFast = e.target.checked;
+          renderPriceChart();
+        });
+        document.getElementById('toggle-ema-mid').addEventListener('change', (e) => {
+          state.overlays.emaMid = e.target.checked;
+          renderPriceChart();
+        });
+        document.getElementById('toggle-ema-slow').addEventListener('change', (e) => {
+          state.overlays.emaSlow = e.target.checked;
+          renderPriceChart();
+        });
+        document.getElementById('toggle-sr').addEventListener('change', (e) => {
+          state.overlays.sr = e.target.checked;
+          renderPriceChart();
+        });
+        document.getElementById('toggle-signals').addEventListener('change', (e) => {
+          state.overlays.signals = e.target.checked;
+          renderPriceChart();
+        });
+
+        // Strategy Parameter Sliders
+        const bindSlider = (id, stateKey, labelId, suffix = '', overlayLabelId = null, prefix = '') => {
+          const slider = document.getElementById(id);
+          slider.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            state.params[stateKey] = val;
+            document.getElementById(labelId).textContent = `${val}${suffix}`;
+            if (overlayLabelId) {
+              document.getElementById(overlayLabelId).textContent = `${prefix}${val}`;
+            }
+            recalculateAll();
+          });
+        };
+
+        bindSlider('param-ema-fast', 'emaFast', 'val-ema-fast', '', 'label-ema-fast', 'EMA ');
+        bindSlider('param-ema-mid', 'emaMid', 'val-ema-mid', '', 'label-ema-mid', 'EMA ');
+        bindSlider('param-ema-slow', 'emaSlow', 'val-ema-slow', '', 'label-ema-slow', 'EMA ');
+        bindSlider('param-rsi-ob', 'rsiOverbought', 'val-rsi-ob');
+        bindSlider('param-rsi-os', 'rsiOversold', 'val-rsi-os');
+        bindSlider('param-atr-mult', 'atrMultiplier', 'val-atr-mult', 'x');
+
+        // Risk Calculator Inputs
+        ['risk-balance', 'risk-percent', 'risk-contract'].forEach(id => {
+          document.getElementById(id).addEventListener('input', updateTradeSetupUI);
+          document.getElementById(id).addEventListener('change', updateTradeSetupUI);
+        });
+
+        // Copy Trade Ticket Button (Sidebar)
+        document.getElementById('btn-copy-setup').addEventListener('click', () => {
+          copyTradeTicketToClipboard(document.getElementById('copy-btn-text'), 'Copy Trade Execution Ticket');
+        });
+
+        // Synchronized Crosshair Hover across all 3 Canvases
+        const canvases = ['price-canvas', 'rsi-canvas', 'macd-canvas'].map(id => document.getElementById(id));
+        const handlePointerMove = (clientX, canvas) => {
+          const rect = canvas.getBoundingClientRect();
+          const relX = clientX - rect.left - 12;
+          const plotW = rect.width - 12 - 112;
+          const startIdx = Math.max(0, state.candles.length - state.visibleBars);
+          const count = state.candles.length - startIdx;
+
+          if (relX >= 0 && relX <= plotW && count > 0) {
+            const idx = Math.min(count - 1, Math.max(0, Math.floor((relX / plotW) * count)));
+            state.hoverIndex = idx;
+            const c = state.candles[startIdx + idx];
+            document.getElementById('ohlc-o').textContent = c.open.toFixed(2);
+            document.getElementById('ohlc-h').textContent = c.high.toFixed(2);
+            document.getElementById('ohlc-l').textContent = c.low.toFixed(2);
+            document.getElementById('ohlc-c').textContent = c.close.toFixed(2);
+          } else {
+            state.hoverIndex = null;
+          }
+          renderAllCharts();
+        };
+
+        canvases.forEach(canvas => {
+          canvas.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, canvas));
+          canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+              handlePointerMove(e.touches[0].clientX, canvas);
+            }
+          }, { passive: true });
+          canvas.addEventListener('mouseleave', () => {
+            state.hoverIndex = null;
+            const last = state.candles[state.candles.length - 1];
+            if (last) {
+              document.getElementById('ohlc-o').textContent = last.open.toFixed(2);
+              document.getElementById('ohlc-h').textContent = last.high.toFixed(2);
+              document.getElementById('ohlc-l').textContent = last.low.toFixed(2);
+              document.getElementById('ohlc-c').textContent = last.close.toFixed(2);
+            }
+            renderAllCharts();
+          });
+        });
+
+        // Responsive Canvas Resize
+        window.addEventListener('resize', () => {
+          renderAllCharts();
+        });
+      }
+
+      // ==========================================
+      // 9. INITIALIZATION
+      // ==========================================
+      window.addEventListener('DOMContentLoaded', () => {
+        generateInitialCandles();
+        bindEvents();
+        recalculateAll();
+
+        // Populate initial OHLC readout
+        const last = state.candles[state.candles.length - 1];
+        if (last) {
+          document.getElementById('ohlc-o').textContent = last.open.toFixed(2);
+          document.getElementById('ohlc-h').textContent = last.high.toFixed(2);
+          document.getElementById('ohlc-l').textContent = last.low.toFixed(2);
+          document.getElementById('ohlc-c').textContent = last.close.toFixed(2);
+        }
+
+        // Start live tick simulation loop
+        setInterval(simulateMicroTick, 1200);
+      });
+    })();
+  </script>
+</body>
+</html>
