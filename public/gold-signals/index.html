@@ -34,6 +34,24 @@
     }
   </script>
   <style>
+    .ticket-price-copy {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      min-height: 32px;
+      margin-top: 0.45rem;
+      padding: 0.2rem 0.55rem;
+      border: 1px solid #475569;
+      border-radius: 0.4rem;
+      background: #1e293b;
+      color: #e2e8f0;
+      font: 600 11px Inter, sans-serif;
+      cursor: pointer;
+    }
+    .ticket-price-copy:hover { background: #334155; }
+    .ticket-price-copy:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+    .ticket-price-copy[data-result="copied"] { color: #6ee7b7; border-color: #059669; }
     /* Custom scrollbar for terminal aesthetic */
     ::-webkit-scrollbar {
       width: 6px;
@@ -189,6 +207,10 @@
             </div>
             <div id="ticket-entry" class="text-base sm:text-lg font-extrabold text-white mt-0.5">$3,677.60</div>
             <div id="ticket-entry-sub" class="text-[10px] text-slate-400 truncate">Market / Limit Trigger</div>
+            <button type="button" class="ticket-price-copy" data-price-field="entry" aria-label="Copy entry price" title="Copy entry price">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+              <span aria-live="polite">Copy</span>
+            </button>
           </div>
 
           <!-- STOP LOSS -->
@@ -199,6 +221,10 @@
             </div>
             <div id="ticket-sl" class="text-base sm:text-lg font-extrabold text-rose-400 mt-0.5">$3,667.93</div>
             <div id="ticket-sl-pips" class="text-[10px] text-rose-300/90">-$9.67 (-97 pips)</div>
+            <button type="button" class="ticket-price-copy" data-price-field="sl" aria-label="Copy stop loss" title="Copy stop loss">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+              <span aria-live="polite">Copy</span>
+            </button>
           </div>
 
           <!-- TP 1 (1.5R) -->
@@ -209,6 +235,10 @@
             </div>
             <div id="ticket-tp1" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">$3,692.11</div>
             <div id="ticket-tp1-pips" class="text-[10px] text-emerald-300/90">+$14.51 (+145 pips)</div>
+            <button type="button" class="ticket-price-copy" data-price-field="tp1" aria-label="Copy take profit 1" title="Copy take profit 1">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+              <span aria-live="polite">Copy</span>
+            </button>
           </div>
 
           <!-- TP 2 (2.5R) -->
@@ -219,6 +249,10 @@
             </div>
             <div id="ticket-tp2" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">$3,701.78</div>
             <div id="ticket-tp2-pips" class="text-[10px] text-emerald-300/90">+$24.18 (+242 pips)</div>
+            <button type="button" class="ticket-price-copy" data-price-field="tp2" aria-label="Copy take profit 2" title="Copy take profit 2">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+              <span aria-live="polite">Copy</span>
+            </button>
           </div>
 
           <!-- TP 3 (4.0R) -->
@@ -229,6 +263,10 @@
             </div>
             <div id="ticket-tp3" class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">$3,716.28</div>
             <div id="ticket-tp3-pips" class="text-[10px] text-emerald-300/90">+$38.68 (+387 pips)</div>
+            <button type="button" class="ticket-price-copy" data-price-field="tp3" aria-label="Copy take profit 3" title="Copy take profit 3">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
+              <span aria-live="polite">Copy</span>
+            </button>
           </div>
         </div>
 
@@ -1928,6 +1966,46 @@
       // ==========================================
       // 8. EVENT LISTENERS & INTERACTIVITY
       // ==========================================
+      const priceCopyTimers = new WeakMap();
+      async function copyTicketPrice(button) {
+        const field = button.dataset.priceField;
+        const value = state.latestSetup?.[field];
+        const label = button.querySelector('span');
+        if (!label) return;
+        clearTimeout(priceCopyTimers.get(button));
+        let copied = false;
+        if (typeof value === 'string' && /^\d+\.\d{2}$/.test(value)) {
+          try {
+            if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+            await navigator.clipboard.writeText(value);
+            copied = true;
+          } catch (err) {
+            // Support browsers that restrict clipboard access inside the chart frame.
+            const input = document.createElement('textarea');
+            const previousFocus = document.activeElement;
+            input.value = value;
+            input.setAttribute('readonly', '');
+            input.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+            document.body.appendChild(input);
+            try {
+              input.select();
+              copied = document.execCommand('copy');
+            } catch (fallbackError) {
+              copied = false;
+            } finally {
+              input.remove();
+              previousFocus?.focus();
+            }
+          }
+        }
+        button.dataset.result = copied ? 'copied' : 'failed';
+        label.textContent = copied ? 'Copied' : 'Copy failed';
+        priceCopyTimers.set(button, setTimeout(() => {
+          label.textContent = 'Copy';
+          delete button.dataset.result;
+        }, 1800));
+      }
+
       function copyTradeTicketToClipboard(feedbackEl, defaultLabel) {
         if (!state.latestSetup) return;
         const s = state.latestSetup;
@@ -1954,6 +2032,9 @@
       }
 
       function bindEvents() {
+        document.querySelectorAll('.ticket-price-copy').forEach(button => {
+          button.addEventListener('click', () => copyTicketPrice(button));
+        });
         // Setup Direction Mode Buttons (Auto Signal / Force Buy / Force Sell)
         document.querySelectorAll('.setup-mode-btn').forEach(btn => {
           btn.addEventListener('click', () => {
