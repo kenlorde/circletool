@@ -279,6 +279,13 @@
               Live
             </button>
           </div>
+          <div class="flex flex-col gap-1 w-full sm:w-auto">
+            <label for="mt5-order-lots" class="text-[11px] text-slate-300 font-semibold">MT5 order lots</label>
+            <input id="mt5-order-lots" type="number" min="0.00000001" step="any" value="0.01" inputmode="decimal"
+              class="w-28 bg-slate-950 border border-slate-700 rounded-md px-2 py-1 font-mono text-sm text-white focus:outline-none focus:border-amber-500"
+              aria-describedby="mt5-lots-help">
+            <span id="mt5-lots-help" class="text-[10px] text-slate-400" aria-live="polite">Editable ticket size. Check broker limits.</span>
+          </div>
           <button id="btn-copy-mt4" type="button" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/15 transition flex items-center justify-center gap-1.5">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
             <span id="copy-mt4-text">Copy MT4/MT5 Ticket</span>
@@ -604,11 +611,11 @@
             <!-- Computed Position Metrics -->
             <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-3 space-y-2 font-mono text-xs">
               <div class="flex justify-between items-center">
-                <span class="text-slate-400 font-sans">Recommended Size:</span>
+                <span class="text-slate-400 font-sans">Budget-based size:</span>
                 <span id="calc-lots" class="text-sm font-bold text-amber-400">0.26 Lots (25.8 oz)</span>
               </div>
               <div class="flex justify-between items-center">
-                <span class="text-slate-400 font-sans">Capital at Risk:</span>
+                <span class="text-slate-400 font-sans">Risk budget:</span>
                 <span id="calc-risk-usd" class="font-semibold text-rose-400">-$250.00</span>
               </div>
               <div class="flex justify-between items-center">
@@ -1316,6 +1323,15 @@
         }).join('');
       }
 
+      const orderLotsStorageKey = 'circletool.mt5.orderLots';
+
+      function getOrderLots() {
+        const input = document.getElementById('mt5-order-lots');
+        const value = input.value.trim();
+        const number = Number(value);
+        return value && Number.isFinite(number) && number > 0 && input.validity.valid ? value : null;
+      }
+
       function updateTradeSetupUI() {
         const lastIdx = state.candles.length - 1;
         const liveClose = state.candles[lastIdx].close;
@@ -1439,6 +1455,11 @@
         document.getElementById('calc-tp2-usd').textContent = `+$${tp2Usd.toFixed(2)}`;
         document.getElementById('calc-tp3-usd').textContent = `+$${tp3Usd.toFixed(2)}`;
 
+        const orderLots = getOrderLots();
+        const orderRiskUsd = orderLots && slDist > 0 ? slDist * ozPerLot * Number(orderLots) : null;
+        document.getElementById('mt5-lots-help').textContent = orderLots
+          ? (Number.isFinite(orderRiskUsd) ? `Estimated SL risk: $ ${orderRiskUsd.toFixed(2)} before fees.` : 'Editable ticket size. Check broker limits.')
+          : 'Enter a valid lot size greater than zero.';
         state.latestSetup = {
           isLong,
           direction: isLong ? 'BUY' : 'SELL',
@@ -1455,9 +1476,9 @@
           tp1Pips: (tp1Dist * 10).toFixed(0),
           tp2Pips: (tp2Dist * 10).toFixed(0),
           tp3Pips: (tp3Dist * 10).toFixed(0),
-          lots: lots.toFixed(2),
-          ounces: totalOunces.toFixed(1),
-          riskUsd: riskUsd.toFixed(2)
+          lots: orderLots,
+          ounces: orderLots ? (Number(orderLots) * ozPerLot).toFixed(1) : null,
+          riskUsd: Number.isFinite(orderRiskUsd) ? orderRiskUsd.toFixed(2) : null
         };
       }
 
@@ -2028,6 +2049,11 @@
       function copyTradeTicketToClipboard(feedbackEl, defaultLabel) {
         if (!state.latestSetup) return;
         const s = state.latestSetup;
+        if (!s.lots || s.riskUsd === null) {
+          feedbackEl.textContent = 'Enter a valid lot size';
+          setTimeout(() => { feedbackEl.textContent = defaultLabel; }, 2200);
+          return;
+        }
         const ticket = [
           `XAUUSD ${s.direction} (${s.timeframe}) | Entry: ${s.entry} | SL: ${s.sl} (-${s.slPips}p) | TP1: ${s.tp1} (+${s.tp1Pips}p) | TP2: ${s.tp2} (+${s.tp2Pips}p) | TP3: ${s.tp3} (+${s.tp3Pips}p) | Lots: ${s.lots} (Risk: $${s.riskUsd})`
         ].join('\n');
@@ -2166,6 +2192,23 @@
         bindSlider('param-rsi-ob', 'rsiOverbought', 'val-rsi-ob');
         bindSlider('param-rsi-os', 'rsiOversold', 'val-rsi-os');
         bindSlider('param-atr-mult', 'atrMultiplier', 'val-atr-mult', 'x');
+
+        // Keep the chosen lot size in this browser. It is included in copied tickets.
+        const lotInput = document.getElementById('mt5-order-lots');
+        try {
+          const saved = localStorage.getItem(orderLotsStorageKey);
+          if (saved && Number.isFinite(Number(saved)) && Number(saved) > 0) lotInput.value = saved;
+        } catch (err) {}
+        const updateOrderLots = () => {
+          const value = getOrderLots();
+          try { if (value) localStorage.setItem(orderLotsStorageKey, value); } catch (err) {}
+          document.getElementById('mt5-lots-help').textContent = value
+            ? 'Editable ticket size. Check broker limits.'
+            : 'Enter a valid lot size greater than zero.';
+          if (state.candles.length && state.latestAnalysis) updateTradeSetupUI();
+        };
+        lotInput.addEventListener('input', updateOrderLots);
+        lotInput.addEventListener('change', updateOrderLots);
 
         // Risk Calculator Inputs
         ['risk-balance', 'risk-percent', 'risk-contract'].forEach(id => {
