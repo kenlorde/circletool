@@ -1374,12 +1374,15 @@
           }
         }
 
-        if (isLong) {
-          dirTag.textContent = score >= 20 || state.setupMode === 'buy' ? 'ACTIVE LONG SETUP' : 'BULLISH BIAS SETUP';
-          dirTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
-        } else {
-          dirTag.textContent = score <= -20 || state.setupMode === 'sell' ? 'ACTIVE SHORT SETUP' : 'BEARISH BIAS SETUP';
-          dirTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30';
+        if (dirTag) {
+          if (isLong) {
+            dirTag.textContent = score >= 20 || state.setupMode === 'buy' ? 'ACTIVE LONG SETUP' : 'BULLISH BIAS SETUP';
+            dirTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+          } else {
+            dirTag.textContent = score <= -20 || state.setupMode === 'sell' ? 'ACTIVE SHORT SETUP' : 'BEARISH BIAS SETUP';
+            dirTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30';
+          }
+  
         }
 
         // Populate Top Ticket Cards
@@ -1967,6 +1970,29 @@
       // 8. EVENT LISTENERS & INTERACTIVITY
       // ==========================================
       const priceCopyTimers = new WeakMap();
+
+      // Copy synchronously while the tap is still active, including on iOS in a frame.
+      function copyPriceWithSelection(doc, value) {
+        let input;
+        const previousFocus = doc.activeElement;
+        try {
+          input = doc.createElement('textarea');
+          input.value = value;
+          input.setAttribute('aria-hidden', 'true');
+          input.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;';
+          doc.body.appendChild(input);
+          input.focus({ preventScroll: true });
+          input.select();
+          input.setSelectionRange(0, value.length);
+          return doc.execCommand('copy') === true;
+        } catch (err) {
+          return false;
+        } finally {
+          input?.remove();
+          try { previousFocus?.focus({ preventScroll: true }); } catch (err) {}
+        }
+      }
+
       async function copyTicketPrice(button) {
         const field = button.dataset.priceField;
         const value = state.latestSetup?.[field];
@@ -1974,32 +2000,25 @@
         if (!label) return;
         clearTimeout(priceCopyTimers.get(button));
         let copied = false;
-        if (typeof value === 'string' && /^\d+\.\d{2}$/.test(value)) {
+        let available = typeof value === 'string' && /^\d+\.\d{2}$/.test(value);
+        if (available) {
+          let host = window;
           try {
-            if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
-            await navigator.clipboard.writeText(value);
-            copied = true;
-          } catch (err) {
-            // Support browsers that restrict clipboard access inside the chart frame.
-            const input = document.createElement('textarea');
-            const previousFocus = document.activeElement;
-            input.value = value;
-            input.setAttribute('readonly', '');
-            input.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
-            document.body.appendChild(input);
+            if (window.parent !== window && window.parent.document.body) host = window.parent;
+          } catch (err) {}
+          copied = copyPriceWithSelection(host.document, value);
+          if (!copied && host !== window) copied = copyPriceWithSelection(document, value);
+          if (!copied) {
             try {
-              input.select();
-              copied = document.execCommand('copy');
-            } catch (fallbackError) {
-              copied = false;
-            } finally {
-              input.remove();
-              previousFocus?.focus();
-            }
+              if (host.navigator.clipboard?.writeText) {
+                await host.navigator.clipboard.writeText(value);
+                copied = true;
+              }
+            } catch (err) {}
           }
         }
         button.dataset.result = copied ? 'copied' : 'failed';
-        label.textContent = copied ? 'Copied' : 'Copy failed';
+        label.textContent = copied ? 'Copied' : available ? 'Copy failed' : 'Price unavailable';
         priceCopyTimers.set(button, setTimeout(() => {
           label.textContent = 'Copy';
           delete button.dataset.result;

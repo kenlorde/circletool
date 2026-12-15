@@ -10,6 +10,6 @@ export function CategoryToolPage({ src, title }: { src: string; title: string })
   return <main className="category-tool-page">
     <Header authState={auth.authState} accounts={auth.accounts} activeAccount={auth.activeAccount} onLogin={auth.login} onSignUp={auth.signUp} onLogout={auth.logout} onSwitchAccount={auth.switchAccount} logoSrc={logoSrc} appName="Circletool" />
     <div className="category-tool-spacer" /><CircleNav />
-    <iframe src={src} title={title} className="category-tool-frame" />
+    <iframe src={src} title={title} className="category-tool-frame" allow="clipboard-write" />
   </main>;
 }
