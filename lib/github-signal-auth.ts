@@ -8,6 +8,7 @@ const WORKFLOW=REPOSITORY+'/.github/workflows/telegram-signals.yml@refs/heads/ma
 const MANUAL_REF='refs/heads/signal-on-demand';
 const MANUAL_WORKFLOW=REPOSITORY+'/.github/workflows/telegram-signal-on-demand.yml@'+MANUAL_REF;
 const OWNER_ID='149295819';
+const SUBJECT='repo:kenlorde@'+OWNER_ID+'/circletool@'+REPOSITORY_ID+':ref:';
 const JWKS=ISSUER+'/.well-known/jwks';
 
 function object(value:unknown): value is Record<string,unknown> {
@@ -20,9 +21,9 @@ export function validClaims(c:unknown, now=Math.floor(Date.now()/1000)):boolean 
   return c.iss===ISSUER && c.aud===AUDIENCE &&
     c.repository===REPOSITORY && c.repository_id===REPOSITORY_ID &&
     ((c.ref==='refs/heads/main' && c.workflow_ref===WORKFLOW &&
-      c.sub==='repo:'+REPOSITORY+':ref:refs/heads/main' && c.event_name==='schedule') ||
+      c.sub===SUBJECT+'refs/heads/main' && c.event_name==='schedule') ||
      (c.ref===MANUAL_REF && c.workflow_ref===MANUAL_WORKFLOW &&
-      c.sub==='repo:'+REPOSITORY+':ref:'+MANUAL_REF && c.event_name==='push' && c.actor_id===OWNER_ID)) &&
+      c.sub===SUBJECT+MANUAL_REF && c.event_name==='push' && c.actor_id===OWNER_ID)) &&
     typeof iat==='number' && Number.isInteger(iat) &&
     typeof nbf==='number' && Number.isInteger(nbf) &&
     typeof exp==='number' && Number.isInteger(exp) &&
