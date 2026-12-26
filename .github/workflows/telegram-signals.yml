@@ -3,13 +3,9 @@ on:
   schedule:
     - cron: '0 7,11,15 * * *'
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: 'Only test the scanner, do not publish'
-        type: boolean
-        default: true
 permissions:
   contents: read
+  id-token: write
 concurrency:
   group: deriv-capital-signal-window
   cancel-in-progress: false
@@ -24,6 +20,3 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install websockets==15.0.1
       - run: python scripts/scan-telegram-signals.py
-        env:
-          SIGNAL_PUBLISH_KEY: ${{ secrets.SIGNAL_PUBLISH_KEY }}
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
