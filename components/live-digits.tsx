@@ -176,65 +176,11 @@ export function LiveDigits({
             </p>
             <button type="button" disabled={!signalCanExecute} onClick={() => void checkedBuy()}
               className="rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
-              {trading.isBuying ? 'Executing…' : 'Execute Signal ·  className="rounded border border-border px-3 py-2">Dismiss signal</button>
-      </aside>
-    )}
-    <DigitsView
-      authState={authState}
-      accounts={accounts}
-      activeAccount={activeAccount}
-      onLogin={login}
-      onSignUp={signUp}
-      onLogout={logout}
-      onSwitchAccount={switchAccount}
-      logoSrc={logoSrc}
-      appName={appName}
-      showAppName={showAppName}
-      isConnected={trading.isConnected}
-      isLoading={trading.isLoading}
-      error={trading.error}
-      symbols={trading.symbols}
-      activeSymbol={trading.activeSymbol}
-      selectSymbol={trading.selectSymbol}
-      currentTick={trading.currentTick}
-      contractDigitResult={contractDigitResult}
-      lastDigit={trading.lastDigit}
-      digitStats={trading.digitStats}
-      pipSize={trading.pipSize}
-      tradeType={trading.tradeType}
-      setTradeType={trading.setTradeType}
-      contractMode={trading.contractMode}
-      setContractMode={trading.setContractMode}
-      selectedDigit={trading.selectedDigit}
-      setSelectedDigit={trading.setSelectedDigit}
-      stake={trading.stake}
-      setStake={trading.setStake}
-      duration={trading.duration}
-      setDuration={trading.setDuration}
-      durationLimits={trading.durationLimits}
-      modeProposals={trading.modeProposals}
-      proposal={trading.proposal}
-      isProposalLoading={trading.isProposalLoading}
-      buyContract={checkedBuy}
-      isBuying={trading.isBuying}
-      buyResult={trading.buyResult}
-      buyError={trading.buyError}
-      clearBuyResult={trading.clearBuyResult}
-      appConfig={appConfig}
-      editMode={editMode}
-      onSelect={onSelect}
-      selectedKey={selectedKey}
-      rearrangeMode={rearrangeMode}
-      onReorder={onReorder}
-    />
-    </>
-  );
-}
- + trading.stake}
+              {trading.isBuying ? 'Executing…' : 'Execute Signal · USD ' + trading.stake}
             </button>
             {trading.proposal && signalSettingsMatch && (
               <p className="text-xs text-muted-foreground">
-                Quoted cost: ${trading.proposal.askPrice.toFixed(2)} · Potential payout: ${trading.proposal.payout.toFixed(2)}
+                Quoted cost: USD {trading.proposal.askPrice.toFixed(2)} · Potential payout: USD {trading.proposal.payout.toFixed(2)}
               </p>
             )}
           </div>
