@@ -5,6 +5,7 @@ import decimal
 import json
 import math
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -60,12 +61,18 @@ async def scan_once():
         be=float(q/payout)
         valid_markets+=1
         print(s, "train", train[:2], "holdout", hold[:2], "break-even", round(be,4))
-        if min(train[0],hold[0])>=75 and min(train[2],hold[2])>be:
-            candidates.append((min(train[2],hold[2])-be,s,hold,float(q),float(payout)))
+        if min(train[0],hold[0])>0:
+            enough=min(train[0],hold[0])>=75
+            tier=2 if enough and min(train[2],hold[2])>be else (
+                 1 if enough and min(train[1]/train[0],hold[1]/hold[0])>be else 0)
+            margin=min(train[1]/train[0],hold[1]/hold[0])-be
+            candidates.append((tier,margin,min(train[2],hold[2])-be,s,train,hold,float(q),float(payout)))
     if valid_markets != len(MARKETS):
         raise RuntimeError(f'Live scan incomplete: {valid_markets}/{len(MARKETS)} markets validated')
     print(f'Live data verified for {valid_markets}/{len(MARKETS)} markets')
-    return max(candidates,default=None)
+    if not candidates:
+        raise RuntimeError('No valid trigger observations; cannot rank a setup')
+    return max(candidates)
 
 async def scan():
     # Retry only the read-only live scan, never an ambiguous Telegram publication.
@@ -80,23 +87,33 @@ async def scan():
             await asyncio.sleep((3,8)[attempt-1])
 
 async def main():
-    dry=os.environ.get("GITHUB_EVENT_NAME")!="schedule"
+    event=os.environ.get('GITHUB_EVENT_NAME')
+    manual=event=='push' and os.environ.get('GITHUB_REF')=='refs/heads/signal-on-demand' and os.environ.get('GITHUB_ACTOR_ID')=='149295819' and os.environ.get('DERIV_MANUAL_SCAN')=='true'
+    dry=event!='schedule' and not manual
+    request_id=None
+    if manual:
+        with open('signal-requests/current.json',encoding='utf-8') as f:
+            request=json.load(f)
+        request_id=request.get('id')
+        age=time.time()-float(request.get('requested_at',0))
+        if not isinstance(request_id,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,32}',request_id) or not -30<=age<=300:
+            raise RuntimeError('Manual request is absent, invalid or stale; no post.')
     if not dry:
         now=dt.datetime.now(EAT)
-        if now.hour not in (10,14,18) or now.minute>=7:
+        if not manual and (now.hour not in (10,14,18) or now.minute>=7):
             print('Scheduled runner started too late; no post.'); return
         if os.environ.get('GITHUB_RUN_ATTEMPT','1')!='1':
             print('Retry workflow skipped to prevent duplicate publication.'); return
     result=await scan()
-    if not result:
-        print("No qualifying signal; no post."); return
-    _,s,hold,ask,payout=result
+    tier,_,_,s,train,hold,ask,payout=result
+    confidence=('watch-only','low-confidence','validated')[tier]
+    print('Ranked candidate:',s,confidence,'training',train[:2],'holdout',hold[:2], 'break-even',round(ask/payout,4))
     now=dt.datetime.now(EAT)
     window=now.replace(minute=0,second=0,microsecond=0)
-    end=window+dt.timedelta(minutes=10)
+    end=(now if manual else window)+dt.timedelta(minutes=10)
     if dry:
-        print("Dry run: a candidate qualified; no post."); return
-    if window.hour not in (10,14,18) or end-now<dt.timedelta(minutes=3):
+        print('Dry run: ranked signal candidate available; no post.'); return
+    if not manual and (window.hour not in (10,14,18) or end-now<dt.timedelta(minutes=3)):
         print("Outside timely publication window; no post."); return
     if os.environ.get("GITHUB_RUN_ATTEMPT","1")!="1":
         print("Retry run skipped to prevent duplicate publication."); return
@@ -108,9 +125,10 @@ async def main():
         key=json.load(response)["value"]
     if dt.datetime.now(EAT)>=end-dt.timedelta(minutes=2):
         print('Publishing authorization arrived too late; no post.'); return
-    body={"id":"DC-"+window.strftime("%Y%m%d-%H%M"),"market":s,"mode":"DIGITUNDER","barrier":7,
+    body={"id":("DC-MANUAL-"+request_id) if manual else "DC-"+window.strftime("%Y%m%d-%H%M"),"market":s,"mode":"DIGITUNDER","barrier":7,
           "entryDigit":0,"duration":1,"issuedAt":int(now.timestamp()*1000),"expiresAt":int(end.timestamp()*1000),
-          "sample":hold[0],"hits":hold[1],"ask":ask,"payout":payout}
+          "sample":hold[0],"hits":hold[1],"trainingSample":train[0],"trainingHits":train[1],
+          "confidence":confidence,"ask":ask,"payout":payout}
     request=urllib.request.Request("https://www.circletool.pro/api/signals/publish",data=json.dumps(body).encode(),
                                   headers={"Content-Type":"application/json","Authorization":"Bearer "+key},method="POST")
     try:

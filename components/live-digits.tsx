@@ -57,6 +57,7 @@ export function LiveDigits({
 
   const [signal, setSignal] = useState<(SignalPayload & { marketName: string; strategy: string }) | null>(null);
   const [signalStatus, setSignalStatus] = useState<'none'|'loading'|'ready'|'expired'|'invalid'>('none');
+  const [acknowledgedSignal, setAcknowledgedSignal] = useState<string | null>(null);
   const linkPresent = useRef(false);
   const applied = useRef<string | null>(null);
   useEffect(() => {
@@ -111,6 +112,7 @@ export function LiveDigits({
   const dismissSignal = () => {
     linkPresent.current = false;
     applied.current = null;
+    setAcknowledgedSignal(null);
     setSignal(null);
     setSignalStatus('none');
     const url = new URL(window.location.href);
@@ -124,7 +126,10 @@ export function LiveDigits({
     trading.duration === signal.duration;
   const signalEntryReady = !!signal && !!trading.currentTick &&
     trading.lastDigit === signal.entryDigit;
-  const signalCanExecute = signalSettingsMatch && signalEntryReady &&
+  const watchOnly = signal?.confidence === 'watch-only';
+  const lowConfidence = signal?.confidence === 'low-confidence';
+  const signalRiskAccepted = !lowConfidence || acknowledgedSignal === signal?.id;
+  const signalCanExecute = !watchOnly && signalRiskAccepted && signalSettingsMatch && signalEntryReady &&
     authState === 'authenticated' && activeAccount?.account_type === 'real' &&
     trading.isConnected && !!trading.proposal && !trading.isBuying &&
     Number.isFinite(Number(trading.stake)) && Number(trading.stake) > 0;
@@ -132,6 +137,12 @@ export function LiveDigits({
     if (linkPresent.current) {
       if (!signal || signalStatus !== 'ready' || Date.now() >= signal.expiresAt || applied.current !== signal.id) {
         toast.error('Signal is not active. Dismiss it to continue manual trading.'); return;
+      }
+      if (watchOnly) {
+        toast.error('This is a watch-only setup, not an executable signal.'); return;
+      }
+      if (!signalRiskAccepted) {
+        toast.error('Acknowledge the low-confidence signal risk before executing.'); return;
       }
       if (trading.activeSymbol?.underlying_symbol !== signal.market ||
           (mode ?? trading.contractMode) !== signal.mode ||
@@ -164,19 +175,28 @@ export function LiveDigits({
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{signalStatus === 'ready' && signal ? 'Deriv Capital signal · ' + signal.strategy : signalStatus === 'loading' ? 'Verifying signal…' : 'Signal expired or invalid'}</p>
           {signalStatus === 'ready' && signal && <p>{signal.marketName} · Entry digit {signal.entryDigit} · {signal.duration} tick · Expires {new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'}).format(signal.expiresAt)} EAT</p>}
-          <p className="text-muted-foreground">{signalStatus === 'ready' ? 'Review your stake, then tap Execute Signal when the entry condition is met.' : 'No signal trade can be placed until a valid link is loaded.'}</p>
+          {signalStatus === 'ready' && signal && (
+            <p className="font-medium">{watchOnly ? 'WATCH ONLY' : lowConfidence ? 'LOW CONFIDENCE — exploratory' : 'VALIDATED HISTORICAL SETUP'} · Historical rate {(signal.hits/signal.sample*100).toFixed(2)}% · Quoted break-even {(signal.ask/signal.payout*100).toFixed(2)}%</p>
+          )}
+          <p className="text-muted-foreground">{signalStatus === 'ready' ? watchOnly ? 'Watch-only: the historical scan did not establish a positive statistical edge. Execution is disabled for this setup.' : 'Review your stake, then tap Execute Signal when the entry condition is met.' : 'No signal trade can be placed until a valid link is loaded.'}</p>
         </div>
         {signalStatus === 'ready' && signal && (
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:min-w-52">
             <p className="text-xs text-muted-foreground">
-              {!signalSettingsMatch ? 'Loading or reviewing signal settings…' :
+              {watchOnly ? 'No active trade' : !signalSettingsMatch ? 'Loading or reviewing signal settings…' :
                 authState !== 'authenticated' || activeAccount?.account_type !== 'real' ? 'Sign in to a real account to execute.' :
                 !signalEntryReady ? 'Waiting for entry digit ' + signal.entryDigit :
                 !trading.proposal ? 'Waiting for live quote…' : 'Entry condition currently met.'}
             </p>
+            {lowConfidence && (
+              <label className="flex items-start gap-2 text-xs">
+                <input type="checkbox" checked={acknowledgedSignal===signal.id} onChange={e=>setAcknowledgedSignal(e.target.checked?signal.id:null)} />
+                I understand these historical rates do not establish a statistically reliable edge.
+              </label>
+            )}
             <button type="button" disabled={!signalCanExecute} onClick={() => void checkedBuy()}
               className="rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
-              {trading.isBuying ? 'Executing…' : 'Execute Signal · USD ' + trading.stake}
+              {watchOnly ? 'Watch-only setup' : trading.isBuying ? 'Executing…' : 'Execute Signal · USD ' + trading.stake}
             </button>
             {trading.proposal && signalSettingsMatch && (
               <p className="text-xs text-muted-foreground">

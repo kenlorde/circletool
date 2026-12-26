@@ -1,0 +1,27 @@
+name: Deriv Capital on-demand scanner
+on:
+  push:
+    branches:
+      - signal-on-demand
+    paths:
+      - 'signal-requests/current.json'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: deriv-capital-on-demand
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: ${{ github.actor_id == '149295819' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install websockets==15.0.1
+      - run: python scripts/scan-telegram-signals.py
+        env:
+          DERIV_MANUAL_SCAN: 'true'
