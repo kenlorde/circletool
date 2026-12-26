@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { parseSignal, signSignal, secureEqual, SIGNAL_MARKETS, modeLabel } from '@/lib/signal-link';
+import { parseSignal, signSignal, SIGNAL_MARKETS, modeLabel } from '@/lib/signal-link';
+import { verifyScheduledPublisher } from '@/lib/github-signal-auth';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const respond=(body:object,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export async function POST(request:NextRequest) {
-  const secret=process.env.SIGNAL_SIGNING_SECRET, publisher=process.env.SIGNAL_PUBLISH_KEY, bot=process.env.TELEGRAM_SIGNAL_BOT_TOKEN;
+  const secret=process.env.SIGNAL_SIGNING_SECRET, bot=process.env.TELEGRAM_SIGNAL_BOT_TOKEN;
   const channel=process.env.TELEGRAM_SIGNAL_CHANNEL ?? '@derivcapitalcommunity';
-  if (!secret || !publisher || !bot) return respond({error:'Publishing not configured.'},503);
-  if (!secureEqual(request.headers.get('authorization') ?? '', 'Bearer '+publisher)) return respond({error:'Unauthorized'},401);
+  if (!secret || !bot) return respond({error:'Publishing not configured.'},503);
+  if (!(await verifyScheduledPublisher(request.headers.get('authorization') ?? ''))) return respond({error:'Unauthorized'},401);
   let raw:unknown; try { raw=await request.json(); } catch { return respond({error:'Invalid JSON'},400); }
   const signal=parseSignal(raw), now=Date.now();
   if (!signal || signal.issuedAt>now+30000 || signal.expiresAt<=now) return respond({error:'Invalid, expired, or nonqualifying signal'},400);
