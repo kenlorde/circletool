@@ -1,18 +1,23 @@
 name: Deriv Capital signal scanner
 on:
   schedule:
-    - cron: '0 7,11,15 * * *'
+    # Avoid the peak top-of-hour queue while preserving each ten-minute EAT window.
+    - cron: '1 7,11,15 * * *'
+  push:
+    paths:
+      - 'scripts/scan-telegram-signals.py'
+      - '.github/workflows/telegram-signals.yml'
   workflow_dispatch:
 permissions:
   contents: read
   id-token: write
 concurrency:
-  group: deriv-capital-signal-window
+  group: deriv-capital-signal-window-${{ github.event_name }}
   cancel-in-progress: false
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

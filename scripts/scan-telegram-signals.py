@@ -23,7 +23,7 @@ def score(digits):
     lower = (p+z*z/(2*n)-z*math.sqrt(p*(1-p)/n+z*z/(4*n*n)))/(1+z*z/n)
     return n, k, lower
 
-async def scan():
+async def scan_once():
     data = {s:{} for s in MARKETS}
     async with websockets.connect("wss://api.derivws.com/trading/v1/options/ws/public",open_timeout=15,close_timeout=2) as ws:
         for i,s in enumerate(MARKETS):
@@ -39,6 +39,7 @@ async def scan():
                 continue
             data[MARKETS[i]][r.get("msg_type")]=r
     candidates=[]
+    valid_markets=0
     now=time.time()
     for s,v in data.items():
         if not {"history","tick","proposal"}<=v.keys():
@@ -57,13 +58,35 @@ async def scan():
         ds=[int(format(decimal.Decimal(str(x)),f".{precision}f")[-1]) for x in prices]
         train,hold=score(ds[:1000]),score(ds[1000:])
         be=float(q/payout)
+        valid_markets+=1
         print(s, "train", train[:2], "holdout", hold[:2], "break-even", round(be,4))
         if min(train[0],hold[0])>=75 and min(train[2],hold[2])>be:
             candidates.append((min(train[2],hold[2])-be,s,hold,float(q),float(payout)))
+    if valid_markets != len(MARKETS):
+        raise RuntimeError(f'Live scan incomplete: {valid_markets}/{len(MARKETS)} markets validated')
+    print(f'Live data verified for {valid_markets}/{len(MARKETS)} markets')
     return max(candidates,default=None)
+
+async def scan():
+    # Retry only the read-only live scan, never an ambiguous Telegram publication.
+    for attempt in range(1,4):
+        try:
+            print(f'Live scan attempt {attempt}/3',flush=True)
+            return await asyncio.wait_for(scan_once(),timeout=35)
+        except Exception as exc:
+            print(f'Live scan attempt {attempt} failed: {type(exc).__name__}: {exc}',file=sys.stderr,flush=True)
+            if attempt==3:
+                raise RuntimeError('Live data unavailable after three attempts; no signal published') from None
+            await asyncio.sleep((3,8)[attempt-1])
 
 async def main():
     dry=os.environ.get("GITHUB_EVENT_NAME")!="schedule"
+    if not dry:
+        now=dt.datetime.now(EAT)
+        if now.hour not in (10,14,18) or now.minute>=7:
+            print('Scheduled runner started too late; no post.'); return
+        if os.environ.get('GITHUB_RUN_ATTEMPT','1')!='1':
+            print('Retry workflow skipped to prevent duplicate publication.'); return
     result=await scan()
     if not result:
         print("No qualifying signal; no post."); return
@@ -83,6 +106,8 @@ async def main():
         headers={"Authorization":"Bearer "+os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
     with urllib.request.urlopen(token_request,timeout=10) as response:
         key=json.load(response)["value"]
+    if dt.datetime.now(EAT)>=end-dt.timedelta(minutes=2):
+        print('Publishing authorization arrived too late; no post.'); return
     body={"id":"DC-"+window.strftime("%Y%m%d-%H%M"),"market":s,"mode":"DIGITUNDER","barrier":7,
           "entryDigit":0,"duration":1,"issuedAt":int(now.timestamp()*1000),"expiresAt":int(end.timestamp()*1000),
           "sample":hold[0],"hits":hold[1],"ask":ask,"payout":payout}
