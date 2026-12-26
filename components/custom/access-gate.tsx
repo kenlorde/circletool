@@ -56,6 +56,18 @@ export function AccessGate({ children }: { children: React.ReactNode }) {
   const busy = auth.authState === 'authenticating' || auth.authState === 'authenticated';
   async function start(signUp = false) {
     setError('');
+    // The OAuth callback is registered at the root and may strip the original
+    // query. Keep only the opaque signal token in this tab until Manual Trader
+    // can verify its signature and expiry; never store credentials here.
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const next = params.get('next');
+      const target = next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\')
+        ? new URL(next, window.location.origin) : new URL(window.location.href);
+      const token = target.pathname === '/' ? target.searchParams.get('signal') : null;
+      if (token && token.length <= 4096) sessionStorage.setItem('circletool.pendingSignal', token);
+      else sessionStorage.removeItem('circletool.pendingSignal');
+    } catch { /* login remains available if storage is disabled */ }
     try { await (signUp ? auth.signUp() : auth.login()); }
     catch { setError('Could not open Deriv login. Please try again.'); }
   }
