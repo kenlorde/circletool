@@ -26,3 +26,18 @@ assert.equal(parseSignal({...low,trainingSample:0}),null);
 const canonical=parseSignal(watch);
 assert.deepEqual(verifySignal(signSignal(canonical,secret),secret,now),canonical);
 console.log('18 signal link checks passed (synthetic test fixtures only).');
+
+import { validClaims } from '../lib/github-signal-auth.ts';
+const ts=Math.floor(now/1000);
+const baseClaims={iss:'https://token.actions.githubusercontent.com',aud:'https://www.circletool.pro/api/signals/publish',repository:'kenlorde/circletool',repository_id:'1379300871',iat:ts,nbf:ts-300,exp:ts+300};
+const subject='repo:kenlorde@149295819/circletool@1379300871:ref:';
+const manual={...baseClaims,sub:subject+'refs/heads/signal-on-demand',ref:'refs/heads/signal-on-demand',workflow_ref:'kenlorde/circletool/.github/workflows/telegram-signal-on-demand.yml@refs/heads/signal-on-demand',event_name:'push',actor_id:'149295819'};
+const scheduled={...baseClaims,sub:subject+'refs/heads/main',ref:'refs/heads/main',workflow_ref:'kenlorde/circletool/.github/workflows/telegram-signals.yml@refs/heads/main',event_name:'schedule'};
+assert.ok(validClaims(manual,ts));
+assert.ok(validClaims(scheduled,ts));
+assert.equal(validClaims({...manual,sub:'repo:kenlorde/circletool:ref:refs/heads/signal-on-demand'},ts),false);
+assert.equal(validClaims({...manual,actor_id:'1'},ts),false);
+assert.equal(validClaims({...manual,repository_id:'1'},ts),false);
+assert.equal(validClaims({...scheduled,event_name:'push'},ts),false);
+assert.equal(validClaims({...manual,exp:ts-1},ts),false);
+console.log('7 immutable OIDC claim checks passed.');
