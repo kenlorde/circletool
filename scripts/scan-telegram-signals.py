@@ -8,6 +8,7 @@ import os
 import sys
 import time
 import urllib.request
+import urllib.parse
 import websockets
 
 MARKETS = ("R_10", "R_25", "R_50", "R_75", "1HZ10V", "1HZ100V")
@@ -62,7 +63,7 @@ async def scan():
     return max(candidates,default=None)
 
 async def main():
-    dry=os.environ.get("DRY_RUN","true").lower()!="false"
+    dry=os.environ.get("GITHUB_EVENT_NAME")!="schedule"
     result=await scan()
     if not result:
         print("No qualifying signal; no post."); return
@@ -76,9 +77,12 @@ async def main():
         print("Outside timely publication window; no post."); return
     if os.environ.get("GITHUB_RUN_ATTEMPT","1")!="1":
         print("Retry run skipped to prevent duplicate publication."); return
-    key=os.environ.get("SIGNAL_PUBLISH_KEY")
-    if not key:
-        raise RuntimeError("Publishing secret missing")
+    token_url=os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+    query=urllib.parse.urlencode({"audience":"https://www.circletool.pro/api/signals/publish"})
+    token_request=urllib.request.Request(token_url+("&" if "?" in token_url else "?")+query,
+        headers={"Authorization":"Bearer "+os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
+    with urllib.request.urlopen(token_request,timeout=10) as response:
+        key=json.load(response)["value"]
     body={"id":"DC-"+window.strftime("%Y%m%d-%H%M"),"market":s,"mode":"DIGITUNDER","barrier":7,
           "entryDigit":0,"duration":1,"issuedAt":int(now.timestamp()*1000),"expiresAt":int(end.timestamp()*1000),
           "sample":hold[0],"hits":hold[1],"ask":ask,"payout":payout}
