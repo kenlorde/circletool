@@ -19,24 +19,25 @@ export async function POST(request:NextRequest) {
   const rate=(signal.hits/signal.sample*100).toFixed(2);
   const confidence=signal.confidence??'validated';
   const watch=confidence==='watch-only';
-  const quality=confidence==='validated'?'🟢 VALIDATED':confidence==='low-confidence'?'🟠 LOW CONFIDENCE — exploratory':'🟡 WATCH ONLY — no reliable edge';
+  const quality=confidence==='validated'?'Validated historical test':confidence==='low-confidence'?'Low confidence — exploratory':'Watch only — no reliable edge';
+  const strategyIcon=confidence==='validated'?'🟢':confidence==='low-confidence'?'🟠':'🟡';
   const lines=[
     '🚀 DERIV CAPITAL AI SIGNAL 🚀',
     '━━━━━━━━━━━━━━━━━━━━',
-    quality,
-    '',
-    '🔴 Strategy: '+strategy,
+    strategyIcon+' Digits '+strategy,
     '📍 Market: '+market,
+    '',
+    '📊 Confidence: '+quality,
+    '🧭 Validity: until '+time(signal.expiresAt)+' EAT',
     '🎯 Entry digit: '+signal.entryDigit,
-    '⏱ Duration: 1 tick',
-    '📊 Historical check: '+rate+'% ('+signal.hits+'/'+signal.sample+')',
+    '⏱ Contract duration: 1 tick',
+    '🏆 Observed historical rate: '+rate+'% ('+signal.hits+'/'+signal.sample+')',
     ...(signal.trainingSample && signal.trainingHits!==undefined ? ['📈 Training: '+(signal.trainingHits/signal.trainingSample*100).toFixed(2)+'% ('+signal.trainingHits+'/'+signal.trainingSample+')']:[]),
     '💰 Break-even: '+(signal.ask/signal.payout*100).toFixed(2)+'% (quoted)',
     '🕒 Issued: '+time(signal.issuedAt)+' EAT',
-    '⌛ Expires: '+time(signal.expiresAt)+' EAT',
     '🆔 '+signal.id,
     '',
-    watch?'⚠️ Ranked observation only. No active trade.':confidence==='low-confidence'?'⚠️ Historical rates only; no statistically reliable edge established.': '⚠️ Historical results do not guarantee future outcomes.',
+    watch?'🛡 Watch only. No active trade.':confidence==='low-confidence'?'🛡 Review stake and risk before execution. Historical rates do not establish a reliable edge.':'🛡 Review stake and risk before execution. Past results do not guarantee future outcomes.',
   ];
   try {
     const result=await fetch('https://api.telegram.org/bot'+bot+'/sendMessage',{
