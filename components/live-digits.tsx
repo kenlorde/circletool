@@ -117,6 +117,17 @@ export function LiveDigits({
     url.searchParams.delete('signal');
     window.history.replaceState(null, '', url.toString());
   };
+  const signalSettingsMatch = !!signal && signalStatus === 'ready' && applied.current === signal.id &&
+    trading.activeSymbol?.underlying_symbol === signal.market &&
+    trading.contractMode === signal.mode &&
+    (signal.barrier === null || trading.selectedDigit === signal.barrier) &&
+    trading.duration === signal.duration;
+  const signalEntryReady = !!signal && !!trading.currentTick &&
+    trading.lastDigit === signal.entryDigit;
+  const signalCanExecute = signalSettingsMatch && signalEntryReady &&
+    authState === 'authenticated' && activeAccount?.account_type === 'real' &&
+    trading.isConnected && !!trading.proposal && !trading.isBuying &&
+    Number.isFinite(Number(trading.stake)) && Number(trading.stake) > 0;
   const checkedBuy = async (mode?: ContractMode) => {
     if (linkPresent.current) {
       if (!signal || signalStatus !== 'ready' || Date.now() >= signal.expiresAt || applied.current !== signal.id) {
@@ -125,8 +136,17 @@ export function LiveDigits({
       if (trading.activeSymbol?.underlying_symbol !== signal.market ||
           (mode ?? trading.contractMode) !== signal.mode ||
           (signal.barrier !== null && trading.selectedDigit !== signal.barrier) ||
-          trading.duration !== signal.duration || trading.lastDigit !== signal.entryDigit) {
+          trading.duration !== signal.duration || !trading.currentTick || trading.lastDigit !== signal.entryDigit) {
         toast.error('The linked signal settings or entry condition are not currently met.'); return;
+      }
+      if (authState !== 'authenticated' || activeAccount?.account_type !== 'real' ||
+          !trading.isConnected || trading.isBuying) {
+        toast.error('Connect your real trading account before executing this signal.'); return;
+      }
+      const quote = mode ? trading.modeProposals[mode] : trading.proposal;
+      if (!quote || !Number.isFinite(quote.askPrice) || quote.askPrice <= 0 ||
+          !Number.isFinite(Number(trading.stake)) || Number(trading.stake) <= 0) {
+        toast.error('Review the stake and wait for a valid live quote.'); return;
       }
     }
     await trading.buyContract(mode);
@@ -144,8 +164,81 @@ export function LiveDigits({
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{signalStatus === 'ready' && signal ? 'Deriv Capital signal · ' + signal.strategy : signalStatus === 'loading' ? 'Verifying signal…' : 'Signal expired or invalid'}</p>
           {signalStatus === 'ready' && signal && <p>{signal.marketName} · Entry digit {signal.entryDigit} · {signal.duration} tick · Expires {new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'}).format(signal.expiresAt)} EAT</p>}
-          <p className="text-muted-foreground">{signalStatus === 'ready' ? 'Review stake and live quote before any manual trade. Opening the link does not place a trade.' : 'No signal trade can be placed until a valid link is loaded.'}</p>
+          <p className="text-muted-foreground">{signalStatus === 'ready' ? 'Review your stake, then tap Execute Signal when the entry condition is met.' : 'No signal trade can be placed until a valid link is loaded.'}</p>
         </div>
+        {signalStatus === 'ready' && signal && (
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:min-w-52">
+            <p className="text-xs text-muted-foreground">
+              {!signalSettingsMatch ? 'Loading or reviewing signal settings…' :
+                authState !== 'authenticated' || activeAccount?.account_type !== 'real' ? 'Sign in to a real account to execute.' :
+                !signalEntryReady ? 'Waiting for entry digit ' + signal.entryDigit :
+                !trading.proposal ? 'Waiting for live quote…' : 'Entry condition currently met.'}
+            </p>
+            <button type="button" disabled={!signalCanExecute} onClick={() => void checkedBuy()}
+              className="rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
+              {trading.isBuying ? 'Executing…' : 'Execute Signal ·  className="rounded border border-border px-3 py-2">Dismiss signal</button>
+      </aside>
+    )}
+    <DigitsView
+      authState={authState}
+      accounts={accounts}
+      activeAccount={activeAccount}
+      onLogin={login}
+      onSignUp={signUp}
+      onLogout={logout}
+      onSwitchAccount={switchAccount}
+      logoSrc={logoSrc}
+      appName={appName}
+      showAppName={showAppName}
+      isConnected={trading.isConnected}
+      isLoading={trading.isLoading}
+      error={trading.error}
+      symbols={trading.symbols}
+      activeSymbol={trading.activeSymbol}
+      selectSymbol={trading.selectSymbol}
+      currentTick={trading.currentTick}
+      contractDigitResult={contractDigitResult}
+      lastDigit={trading.lastDigit}
+      digitStats={trading.digitStats}
+      pipSize={trading.pipSize}
+      tradeType={trading.tradeType}
+      setTradeType={trading.setTradeType}
+      contractMode={trading.contractMode}
+      setContractMode={trading.setContractMode}
+      selectedDigit={trading.selectedDigit}
+      setSelectedDigit={trading.setSelectedDigit}
+      stake={trading.stake}
+      setStake={trading.setStake}
+      duration={trading.duration}
+      setDuration={trading.setDuration}
+      durationLimits={trading.durationLimits}
+      modeProposals={trading.modeProposals}
+      proposal={trading.proposal}
+      isProposalLoading={trading.isProposalLoading}
+      buyContract={checkedBuy}
+      isBuying={trading.isBuying}
+      buyResult={trading.buyResult}
+      buyError={trading.buyError}
+      clearBuyResult={trading.clearBuyResult}
+      appConfig={appConfig}
+      editMode={editMode}
+      onSelect={onSelect}
+      selectedKey={selectedKey}
+      rearrangeMode={rearrangeMode}
+      onReorder={onReorder}
+    />
+    </>
+  );
+}
+ + trading.stake}
+            </button>
+            {trading.proposal && signalSettingsMatch && (
+              <p className="text-xs text-muted-foreground">
+                Quoted cost: ${trading.proposal.askPrice.toFixed(2)} · Potential payout: ${trading.proposal.payout.toFixed(2)}
+              </p>
+            )}
+          </div>
+        )}
         <button type="button" onClick={dismissSignal} className="rounded border border-border px-3 py-2">Dismiss signal</button>
       </aside>
     )}
