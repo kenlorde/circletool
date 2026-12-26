@@ -1,0 +1,23 @@
+# Telegram signal integration
+
+This feature adds a signed, expiring link to the existing Manual Trader, not automatic order execution.
+
+## Configure server environments
+
+In the actual Circletool deployment configure secret, server-only variables:
+
+- SIGNAL_SIGNING_SECRET: at least 32 random bytes
+- TELEGRAM_SIGNAL_BOT_TOKEN: token from the user's Telegram bot, never commit or paste into a public message
+- TELEGRAM_SIGNAL_CHANNEL: @derivcapitalcommunity (default)
+
+Add the bot to Deriv Capital with only permission to post messages. Do not grant channel ownership, delete, invite or other admin permissions. Keep existing login protection. Verify OAuth preserves the signed query on return.
+
+## Publishing
+
+Only the scheduled GitHub Actions workflow on the main branch of the specified Circletool repository can POST a verified SignalPayload to /api/signals/publish, authenticated with a short-lived GitHub OIDC identity token. Manually dispatched scans are dry runs. No repository secret or personal GitHub password is needed. SignalPayload uses milliseconds for issuedAt and expiresAt, maximum ten minutes validity. Supply measured validation sample/hits, live ask and payout. The API independently validates the conservative statistical filter, signs the payload, and posts a Telegram inline URL button to the channel. Use a unique signal ID; check channel for duplicates before retrying an ambiguous publication. Do not publish a signal if the data/contract quote is stale or the rule has not passed chronological validation. Signing and Telegram secrets must remain server-only; never expose them in client code.
+
+On open, the visitor sees the existing login gate if required and then the signal banner and prefilled controls. Opening the link does not place a trade. Expired/invalid links cannot prefill. A manual user click still has to meet signal settings, expiry and displayed last digit. Network latency means displayed digits are not execution guarantees.
+
+## Checks
+
+Run `node --experimental-strip-types scripts/test-signal-link.mjs` on Node 22.18+ or 24. Also run the project's full build, test login-return, successful/expired/tampered link, and verify a Telegram inline-button message in a non-production test channel before enabling live automatic posting. No live trade is needed.

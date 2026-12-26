@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import { parseSignal, signSignal, verifySignal } from '../lib/signal-link.ts';
+const now=Date.now(), secret='unit-test-only';
+const good={id:'TEST-ONLY',market:'R_25',mode:'DIGITUNDER',barrier:7,entryDigit:0,duration:1,issuedAt:now,expiresAt:now+600000,sample:1000,hits:900,ask:1,payout:1.4};
+assert.ok(parseSignal(good));
+assert.equal(parseSignal({...good, market:'RB200'}), null);
+assert.equal(parseSignal({...good, barrier:0}), null);
+assert.equal(parseSignal({...good, hits:700}), null);
+assert.equal(parseSignal({...good, expiresAt:now+600001}), null);
+assert.equal(parseSignal({...good, sample:0}), null);
+const token=signSignal(good,secret);
+assert.deepEqual(verifySignal(token,secret,now),good);
+assert.equal(verifySignal(token+'a',secret,now),null);
+assert.equal(verifySignal(token,'wrong-secret',now),null);
+assert.equal(verifySignal(token,secret,now+600000),null);
+assert.equal(verifySignal(token,secret,now-60000),null);
+console.log('11 signal link checks passed (synthetic test fixture only).');

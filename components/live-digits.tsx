@@ -7,6 +7,10 @@
  * (/edit) so the editor preview is fully live.
  */
 
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import type { SignalPayload } from '@/lib/signal-link';
+import type { ContractMode } from '@/lib/types';
 import { useContractDigitResult } from '../hooks/use-contract-digit-result';
 import { useDigitsTrading } from '../hooks/use-digits-trading';
 import { useDerivWSContext } from '@/components/custom/deriv-ws-provider';
@@ -51,6 +55,82 @@ export function LiveDigits({
     onAuthWSFailed: logout,
   });
 
+  const [signal, setSignal] = useState<(SignalPayload & { marketName: string; strategy: string }) | null>(null);
+  const [signalStatus, setSignalStatus] = useState<'none'|'loading'|'ready'|'expired'|'invalid'>('none');
+  const linkPresent = useRef(false);
+  const applied = useRef<string | null>(null);
+  useEffect(() => {
+    if (editMode) return;
+    let token = new URLSearchParams(window.location.search).get('signal');
+    try {
+      const pending = sessionStorage.getItem('circletool.pendingSignal');
+      sessionStorage.removeItem('circletool.pendingSignal');
+      if (!token && pending && pending.length <= 4096) {
+        token = pending;
+        const url = new URL(window.location.href);
+        url.searchParams.set('signal', token);
+        window.history.replaceState(null, '', url.toString());
+      }
+    } catch { /* signed URL remains usable without storage */ }
+    if (!token) return;
+    linkPresent.current = true;
+    setSignalStatus('loading');
+    const controller = new AbortController();
+    fetch('/api/signals/resolve?token=' + encodeURIComponent(token), { cache: 'no-store', signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error('Invalid or expired signal');
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (data.expiresAt <= Date.now()) { setSignalStatus('expired'); return; }
+        setSignal(data);
+        setSignalStatus('ready');
+      })
+      .catch(() => { if (!controller.signal.aborted) setSignalStatus('invalid'); });
+    return () => controller.abort();
+  }, [editMode]);
+  useEffect(() => {
+    if (!signal || signalStatus !== 'ready' || applied.current === signal.id) return;
+    if (signal.expiresAt <= Date.now()) { setSignalStatus('expired'); return; }
+    if (!trading.symbols.some(item => item.underlying_symbol === signal.market)) return;
+    if (trading.activeSymbol?.underlying_symbol !== signal.market) {
+      trading.selectSymbol(signal.market); return;
+    }
+    applied.current = signal.id;
+    const type = ['DIGITOVER','DIGITUNDER'].includes(signal.mode) ? 'over-under'
+      : ['DIGITMATCH','DIGITDIFF'].includes(signal.mode) ? 'matches-differs' : 'even-odd';
+    trading.setTradeType(type);
+    trading.setContractMode(signal.mode);
+    if (signal.barrier !== null) trading.setSelectedDigit(signal.barrier);
+    trading.setDuration(signal.duration);
+  }, [signal, signalStatus, trading.symbols, trading.activeSymbol, trading.selectSymbol, trading.setTradeType, trading.setContractMode, trading.setSelectedDigit, trading.setDuration]);
+  useEffect(() => {
+    if (!signal || signalStatus !== 'ready') return;
+    const id = window.setTimeout(() => setSignalStatus('expired'), Math.max(0,signal.expiresAt-Date.now()));
+    return () => window.clearTimeout(id);
+  }, [signal, signalStatus]);
+  const dismissSignal = () => {
+    linkPresent.current = false;
+    applied.current = null;
+    setSignal(null);
+    setSignalStatus('none');
+    const url = new URL(window.location.href);
+    url.searchParams.delete('signal');
+    window.history.replaceState(null, '', url.toString());
+  };
+  const checkedBuy = async (mode?: ContractMode) => {
+    if (linkPresent.current) {
+      if (!signal || signalStatus !== 'ready' || Date.now() >= signal.expiresAt || applied.current !== signal.id) {
+        toast.error('Signal is not active. Dismiss it to continue manual trading.'); return;
+      }
+      if (trading.activeSymbol?.underlying_symbol !== signal.market ||
+          (mode ?? trading.contractMode) !== signal.mode ||
+          (signal.barrier !== null && trading.selectedDigit !== signal.barrier) ||
+          trading.duration !== signal.duration || trading.lastDigit !== signal.entryDigit) {
+        toast.error('The linked signal settings or entry condition are not currently met.'); return;
+      }
+    }
+    await trading.buyContract(mode);
+  };
   const contractDigitResult = useContractDigitResult(trading.buyResult, trading.openPositions, trading.pipSize, auth.wsUrl);
 
   return (
@@ -59,6 +139,16 @@ export function LiveDigits({
       key={auth.wsUrl ?? 'public'} buyResult={trading.buyResult} positions={trading.openPositions}
       contractMode={trading.contractMode} marketName={trading.activeSymbol?.underlying_symbol_name ?? 'selected market'}
     />}
+    {!editMode && signalStatus !== 'none' && (
+      <aside className="mx-auto my-2 flex max-w-4xl flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3 text-sm text-card-foreground" role="status">
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{signalStatus === 'ready' && signal ? 'Deriv Capital signal · ' + signal.strategy : signalStatus === 'loading' ? 'Verifying signal…' : 'Signal expired or invalid'}</p>
+          {signalStatus === 'ready' && signal && <p>{signal.marketName} · Entry digit {signal.entryDigit} · {signal.duration} tick · Expires {new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit'}).format(signal.expiresAt)} EAT</p>}
+          <p className="text-muted-foreground">{signalStatus === 'ready' ? 'Review stake and live quote before any manual trade. Opening the link does not place a trade.' : 'No signal trade can be placed until a valid link is loaded.'}</p>
+        </div>
+        <button type="button" onClick={dismissSignal} className="rounded border border-border px-3 py-2">Dismiss signal</button>
+      </aside>
+    )}
     <DigitsView
       authState={authState}
       accounts={accounts}
@@ -95,7 +185,7 @@ export function LiveDigits({
       modeProposals={trading.modeProposals}
       proposal={trading.proposal}
       isProposalLoading={trading.isProposalLoading}
-      buyContract={trading.buyContract}
+      buyContract={checkedBuy}
       isBuying={trading.isBuying}
       buyResult={trading.buyResult}
       buyError={trading.buyError}

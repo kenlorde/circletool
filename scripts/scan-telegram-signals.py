@@ -1,0 +1,102 @@
+"""Read-only Deriv scanner. No trade placement, no secret output."""
+import asyncio
+import datetime as dt
+import decimal
+import json
+import math
+import os
+import sys
+import time
+import urllib.request
+import urllib.parse
+import websockets
+
+MARKETS = ("R_10", "R_25", "R_50", "R_75", "1HZ10V", "1HZ100V")
+EAT = dt.timezone(dt.timedelta(hours=3))
+def score(digits):
+    hits = [int(b < 7) for a, b in zip(digits, digits[1:]) if a == 0]
+    n = len(hits)
+    if not n:
+        return 0, 0, 0.0
+    k = sum(hits)
+    p, z = k/n, 2.64
+    lower = (p+z*z/(2*n)-z*math.sqrt(p*(1-p)/n+z*z/(4*n*n)))/(1+z*z/n)
+    return n, k, lower
+
+async def scan():
+    data = {s:{} for s in MARKETS}
+    async with websockets.connect("wss://api.derivws.com/trading/v1/options/ws/public",open_timeout=15,close_timeout=2) as ws:
+        for i,s in enumerate(MARKETS):
+            requests = [{"ticks_history":s,"count":2000,"end":"latest","style":"ticks"},
+                        {"ticks":s},{"proposal":1,"amount":1,"basis":"stake","contract_type":"DIGITUNDER","currency":"USD","duration":1,"duration_unit":"t","barrier":"7","underlying_symbol":s}]
+            for j,req in enumerate(requests):
+                req["req_id"]=i*3+j+1
+                await ws.send(json.dumps(req))
+        for _ in range(len(MARKETS)*3):
+            r=json.loads(await asyncio.wait_for(ws.recv(),15),parse_float=decimal.Decimal)
+            i=(r.get("req_id",0)-1)//3
+            if i<0 or i>=len(MARKETS) or "error" in r:
+                continue
+            data[MARKETS[i]][r.get("msg_type")]=r
+    candidates=[]
+    now=time.time()
+    for s,v in data.items():
+        if not {"history","tick","proposal"}<=v.keys():
+            print(s, "missing data"); continue
+        h,t,p=v["history"]["history"],v["tick"]["tick"],v["proposal"]["proposal"]
+        times,prices=h["times"],h["prices"]
+        precision=t.get("pip_size")
+        if (len(times)!=2000 or len(prices)!=2000 or t.get("symbol")!=s or
+            not isinstance(precision,int) or not 0<=precision<=8 or
+            any(b<=a for a,b in zip(times,times[1:])) or
+            any(abs(now-float(x))>30 for x in (times[-1],t.get("epoch",0),p.get("spot_time",0)))):
+            print(s,"stale or invalid ticks"); continue
+        q=decimal.Decimal(str(p["ask_price"])); payout=decimal.Decimal(str(p["payout"]))
+        if q<=0 or payout<=q:
+            continue
+        ds=[int(format(decimal.Decimal(str(x)),f".{precision}f")[-1]) for x in prices]
+        train,hold=score(ds[:1000]),score(ds[1000:])
+        be=float(q/payout)
+        print(s, "train", train[:2], "holdout", hold[:2], "break-even", round(be,4))
+        if min(train[0],hold[0])>=75 and min(train[2],hold[2])>be:
+            candidates.append((min(train[2],hold[2])-be,s,hold,float(q),float(payout)))
+    return max(candidates,default=None)
+
+async def main():
+    dry=os.environ.get("GITHUB_EVENT_NAME")!="schedule"
+    result=await scan()
+    if not result:
+        print("No qualifying signal; no post."); return
+    _,s,hold,ask,payout=result
+    now=dt.datetime.now(EAT)
+    window=now.replace(minute=0,second=0,microsecond=0)
+    end=window+dt.timedelta(minutes=10)
+    if dry:
+        print("Dry run: a candidate qualified; no post."); return
+    if window.hour not in (10,14,18) or end-now<dt.timedelta(minutes=3):
+        print("Outside timely publication window; no post."); return
+    if os.environ.get("GITHUB_RUN_ATTEMPT","1")!="1":
+        print("Retry run skipped to prevent duplicate publication."); return
+    token_url=os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+    query=urllib.parse.urlencode({"audience":"https://www.circletool.pro/api/signals/publish"})
+    token_request=urllib.request.Request(token_url+("&" if "?" in token_url else "?")+query,
+        headers={"Authorization":"Bearer "+os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
+    with urllib.request.urlopen(token_request,timeout=10) as response:
+        key=json.load(response)["value"]
+    body={"id":"DC-"+window.strftime("%Y%m%d-%H%M"),"market":s,"mode":"DIGITUNDER","barrier":7,
+          "entryDigit":0,"duration":1,"issuedAt":int(now.timestamp()*1000),"expiresAt":int(end.timestamp()*1000),
+          "sample":hold[0],"hits":hold[1],"ask":ask,"payout":payout}
+    request=urllib.request.Request("https://www.circletool.pro/api/signals/publish",data=json.dumps(body).encode(),
+                                  headers={"Content-Type":"application/json","Authorization":"Bearer "+key},method="POST")
+    try:
+        with urllib.request.urlopen(request,timeout=20) as response:
+            data=json.load(response)
+        if not data.get("messageId"):
+            raise RuntimeError("No confirmed Telegram message ID")
+        print("Telegram accepted signal",body["id"])
+    except Exception:
+        print("Publication status unknown or failed. Check Telegram before retrying.",file=sys.stderr)
+        sys.exit(1)
+
+if __name__=="__main__":
+    asyncio.run(main())

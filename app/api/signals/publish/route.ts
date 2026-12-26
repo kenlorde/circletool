@@ -1,0 +1,45 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { parseSignal, signSignal, SIGNAL_MARKETS, modeLabel } from '@/lib/signal-link';
+import { verifyScheduledPublisher } from '@/lib/github-signal-auth';
+export const runtime='nodejs';
+export const dynamic='force-dynamic';
+const respond=(body:object,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'no-store'}});
+export async function POST(request:NextRequest) {
+  const secret=process.env.SIGNAL_SIGNING_SECRET, bot=process.env.TELEGRAM_SIGNAL_BOT_TOKEN;
+  const channel=process.env.TELEGRAM_SIGNAL_CHANNEL ?? '@derivcapitalcommunity';
+  if (!secret || !bot) return respond({error:'Publishing not configured.'},503);
+  if (!(await verifyScheduledPublisher(request.headers.get('authorization') ?? ''))) return respond({error:'Unauthorized'},401);
+  let raw:unknown; try { raw=await request.json(); } catch { return respond({error:'Invalid JSON'},400); }
+  const signal=parseSignal(raw), now=Date.now();
+  if (!signal || signal.issuedAt>now+30000 || signal.expiresAt<=now) return respond({error:'Invalid, expired, or nonqualifying signal'},400);
+  const strategy=modeLabel(signal.mode,signal.barrier), market=SIGNAL_MARKETS[signal.market];
+  const url=new URL('https://www.circletool.pro/');
+  url.searchParams.set('signal',signSignal(signal,secret));
+  const time=(t:number)=>new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}).format(t);
+  const rate=(signal.hits/signal.sample*100).toFixed(2);
+  const lines=[
+    '🚀 DERIV CAPITAL AI SIGNAL 🚀',
+    '━━━━━━━━━━━━━━━━━━━━',
+    '🔴 Strategy: '+strategy,
+    '📍 Market: '+market,
+    '🎯 Entry digit: '+signal.entryDigit,
+    '⏱ Duration: 1 tick',
+    '📊 Observed rate: '+rate+'% ('+signal.hits+'/'+signal.sample+' historical triggers)',
+    '💰 Break-even: '+(signal.ask/signal.payout*100).toFixed(2)+'% (quoted)',
+    '🕒 Issued: '+time(signal.issuedAt)+' EAT',
+    '⌛ Expires: '+time(signal.expiresAt)+' EAT',
+    '🆔 '+signal.id,
+    '🛡 Historical results are not predictions. Entry timing and payout may change. No automatic trade.',
+  ];
+  try {
+    const result=await fetch('https://api.telegram.org/bot'+bot+'/sendMessage',{
+      method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+      body:JSON.stringify({chat_id:channel,text:lines.join('\n'),link_preview_options:{is_disabled:true},
+        reply_markup:{inline_keyboard:[[{text:'🚀 Open Signal in Circletool',url:url.toString()}]]}}),
+      signal:AbortSignal.timeout(15000),
+    });
+    const reply=await result.json();
+    if (!result.ok || !reply.ok) return respond({error:'Telegram rejected publication.'},502);
+    return respond({messageId:reply.result?.message_id,signalId:signal.id,url:url.toString()});
+  } catch { return respond({error:'Telegram publication status unknown; check channel before retrying.'},502); }
+}
