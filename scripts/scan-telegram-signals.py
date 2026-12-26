@@ -1,6 +1,7 @@
 """Read-only Deriv scanner. No trade placement, no secret output."""
 import asyncio
 import datetime as dt
+import base64
 import decimal
 import json
 import math
@@ -124,6 +125,9 @@ async def main():
         headers={"Authorization":"Bearer "+os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
     with urllib.request.urlopen(token_request,timeout=10) as response:
         key=json.load(response)["value"]
+    claims_part=key.split(".")[1]
+    claims=json.loads(base64.urlsafe_b64decode(claims_part+"="*(-len(claims_part)%4)))
+    print("Publisher identity:",json.dumps({k:claims.get(k) for k in ("iss","aud","sub","repository","repository_id","ref","workflow_ref","actor_id","event_name","iat","nbf","exp")}),flush=True)
     if dt.datetime.now(EAT)>=end-dt.timedelta(minutes=2):
         print('Publishing authorization arrived too late; no post.'); return
     body={"id":("DC-MANUAL-"+request_id) if manual else "DC-"+window.strftime("%Y%m%d-%H%M"),"market":s,"mode":"DIGITUNDER","barrier":7,
