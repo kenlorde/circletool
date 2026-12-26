@@ -61,7 +61,17 @@ export function LiveDigits({
   const applied = useRef<string | null>(null);
   useEffect(() => {
     if (editMode) return;
-    const token = new URLSearchParams(window.location.search).get('signal');
+    let token = new URLSearchParams(window.location.search).get('signal');
+    try {
+      const pending = sessionStorage.getItem('circletool.pendingSignal');
+      sessionStorage.removeItem('circletool.pendingSignal');
+      if (!token && pending && pending.length <= 4096) {
+        token = pending;
+        const url = new URL(window.location.href);
+        url.searchParams.set('signal', token);
+        window.history.replaceState(null, '', url.toString());
+      }
+    } catch { /* signed URL remains usable without storage */ }
     if (!token) return;
     linkPresent.current = true;
     setSignalStatus('loading');
