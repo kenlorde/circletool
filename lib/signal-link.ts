@@ -19,7 +19,7 @@ export function parseSignal(input: unknown): SignalPayload | null {
   if (!input || typeof input !== 'object') return null;
   const v = input as Record<string, unknown>;
   if (typeof v.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(v.id) ||
-      typeof v.market !== 'string' || !Object.hasOwn(SIGNAL_MARKETS, v.market) ||
+      typeof v.market !== 'string' || !Object.prototype.hasOwnProperty.call(SIGNAL_MARKETS, v.market) ||
       typeof v.mode !== 'string' || !modes.has(v.mode) || !digit(v.entryDigit) ||
       v.duration !== 1 || !finite(v.issuedAt) || !finite(v.expiresAt) ||
       !Number.isSafeInteger(v.issuedAt) || !Number.isSafeInteger(v.expiresAt) ||
