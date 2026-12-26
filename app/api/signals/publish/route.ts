@@ -11,31 +11,38 @@ export async function POST(request:NextRequest) {
   if (!(await verifyScheduledPublisher(request.headers.get('authorization') ?? ''))) return respond({error:'Unauthorized'},401);
   let raw:unknown; try { raw=await request.json(); } catch { return respond({error:'Invalid JSON'},400); }
   const signal=parseSignal(raw), now=Date.now();
-  if (!signal || signal.issuedAt>now+30000 || signal.expiresAt<=now) return respond({error:'Invalid, expired, or nonqualifying signal'},400);
+  if (!signal || signal.issuedAt>now+30000 || signal.expiresAt<=now) return respond({error:'Invalid or expired scan payload'},400);
   const strategy=modeLabel(signal.mode,signal.barrier), market=SIGNAL_MARKETS[signal.market];
   const url=new URL('https://www.circletool.pro/');
   url.searchParams.set('signal',signSignal(signal,secret));
   const time=(t:number)=>new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}).format(t);
   const rate=(signal.hits/signal.sample*100).toFixed(2);
+  const confidence=signal.confidence??'validated';
+  const watch=confidence==='watch-only';
+  const quality=confidence==='validated'?'🟢 VALIDATED':confidence==='low-confidence'?'🟠 LOW CONFIDENCE — exploratory':'🟡 WATCH ONLY — no reliable edge';
   const lines=[
     '🚀 DERIV CAPITAL AI SIGNAL 🚀',
     '━━━━━━━━━━━━━━━━━━━━',
+    quality,
+    '',
     '🔴 Strategy: '+strategy,
     '📍 Market: '+market,
     '🎯 Entry digit: '+signal.entryDigit,
     '⏱ Duration: 1 tick',
-    '📊 Observed rate: '+rate+'% ('+signal.hits+'/'+signal.sample+' historical triggers)',
+    '📊 Historical check: '+rate+'% ('+signal.hits+'/'+signal.sample+')',
+    ...(signal.trainingSample && signal.trainingHits!==undefined ? ['📈 Training: '+(signal.trainingHits/signal.trainingSample*100).toFixed(2)+'% ('+signal.trainingHits+'/'+signal.trainingSample+')']:[]),
     '💰 Break-even: '+(signal.ask/signal.payout*100).toFixed(2)+'% (quoted)',
     '🕒 Issued: '+time(signal.issuedAt)+' EAT',
     '⌛ Expires: '+time(signal.expiresAt)+' EAT',
     '🆔 '+signal.id,
-    '🛡 Historical results are not predictions. Entry timing and payout may change. No automatic trade.',
+    '',
+    watch?'⚠️ Ranked observation only. No active trade.':confidence==='low-confidence'?'⚠️ Historical rates only; no statistically reliable edge established.': '⚠️ Historical results do not guarantee future outcomes.',
   ];
   try {
     const result=await fetch('https://api.telegram.org/bot'+bot+'/sendMessage',{
       method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
       body:JSON.stringify({chat_id:channel,text:lines.join('\n'),link_preview_options:{is_disabled:true},
-        reply_markup:{inline_keyboard:[[{text:'🚀 Open Signal in Circletool',url:url.toString()}]]}}),
+        reply_markup:{inline_keyboard:[[{text:watch?'🔎 View Setup in Circletool':'🚀 Open Signal in Circletool',url:url.toString()}]]}}),
       signal:AbortSignal.timeout(15000),
     });
     const reply=await result.json();
