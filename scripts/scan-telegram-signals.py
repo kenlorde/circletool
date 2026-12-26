@@ -60,12 +60,18 @@ async def scan_once():
         be=float(q/payout)
         valid_markets+=1
         print(s, "train", train[:2], "holdout", hold[:2], "break-even", round(be,4))
-        if min(train[0],hold[0])>=75 and min(train[2],hold[2])>be:
-            candidates.append((min(train[2],hold[2])-be,s,hold,float(q),float(payout)))
+        if min(train[0],hold[0])>0:
+            enough=min(train[0],hold[0])>=75
+            tier=2 if enough and min(train[2],hold[2])>be else (
+                 1 if enough and min(train[1]/train[0],hold[1]/hold[0])>be else 0)
+            margin=min(train[1]/train[0],hold[1]/hold[0])-be
+            candidates.append((tier,margin,min(train[2],hold[2])-be,s,train,hold,float(q),float(payout)))
     if valid_markets != len(MARKETS):
         raise RuntimeError(f'Live scan incomplete: {valid_markets}/{len(MARKETS)} markets validated')
     print(f'Live data verified for {valid_markets}/{len(MARKETS)} markets')
-    return max(candidates,default=None)
+    if not candidates:
+        raise RuntimeError('No valid trigger observations; cannot rank a setup')
+    return max(candidates)
 
 async def scan():
     # Retry only the read-only live scan, never an ambiguous Telegram publication.
@@ -88,14 +94,14 @@ async def main():
         if os.environ.get('GITHUB_RUN_ATTEMPT','1')!='1':
             print('Retry workflow skipped to prevent duplicate publication.'); return
     result=await scan()
-    if not result:
-        print("No qualifying signal; no post."); return
-    _,s,hold,ask,payout=result
+    tier,_,_,s,train,hold,ask,payout=result
+    confidence=('watch-only','low-confidence','validated')[tier]
+    print('Ranked candidate:',s,confidence,'training',train[:2],'holdout',hold[:2], 'break-even',round(ask/payout,4))
     now=dt.datetime.now(EAT)
     window=now.replace(minute=0,second=0,microsecond=0)
     end=window+dt.timedelta(minutes=10)
     if dry:
-        print("Dry run: a candidate qualified; no post."); return
+        print('Dry run: ranked signal candidate available; no post.'); return
     if window.hour not in (10,14,18) or end-now<dt.timedelta(minutes=3):
         print("Outside timely publication window; no post."); return
     if os.environ.get("GITHUB_RUN_ATTEMPT","1")!="1":
@@ -110,7 +116,8 @@ async def main():
         print('Publishing authorization arrived too late; no post.'); return
     body={"id":"DC-"+window.strftime("%Y%m%d-%H%M"),"market":s,"mode":"DIGITUNDER","barrier":7,
           "entryDigit":0,"duration":1,"issuedAt":int(now.timestamp()*1000),"expiresAt":int(end.timestamp()*1000),
-          "sample":hold[0],"hits":hold[1],"ask":ask,"payout":payout}
+          "sample":hold[0],"hits":hold[1],"trainingSample":train[0],"trainingHits":train[1],
+          "confidence":confidence,"ask":ask,"payout":payout}
     request=urllib.request.Request("https://www.circletool.pro/api/signals/publish",data=json.dumps(body).encode(),
                                   headers={"Content-Type":"application/json","Authorization":"Bearer "+key},method="POST")
     try:
