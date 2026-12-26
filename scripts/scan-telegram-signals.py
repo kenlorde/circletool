@@ -8,6 +8,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 import urllib.parse
 import websockets
@@ -137,7 +138,11 @@ async def main():
         if not data.get("messageId"):
             raise RuntimeError("No confirmed Telegram message ID")
         print("Telegram accepted signal",body["id"])
-    except Exception:
+    except urllib.error.HTTPError as exc:
+        print('Publisher HTTP status:',exc.code,'host:',urllib.parse.urlsplit(exc.geturl()).hostname,file=sys.stderr)
+        sys.exit(1)
+    except Exception as exc:
+        print('Publisher error type:',type(exc).__name__,file=sys.stderr)
         print("Publication status unknown or failed. Check Telegram before retrying.",file=sys.stderr)
         sys.exit(1)
 
