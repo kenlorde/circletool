@@ -97,31 +97,6 @@ async def main():
         with open('signal-requests/current.json',encoding='utf-8') as f:
             request=json.load(f)
         request_id=request.get('id')
-        if request.get("diagnostic") is True:
-            for host in ("https://www.circletool.pro", "https://circletool-production.kenotis515.chatgpt.site"):
-                url=host+"/api/signals/resolve?token=invalid"
-                try:
-                    with urllib.request.urlopen(url,timeout=12) as response:
-                        print("Publisher diagnostic",host,response.status,response.headers.get("Content-Type"),flush=True)
-                except urllib.error.HTTPError as exc:
-                    raw=exc.read(600).decode("utf-8",errors="replace")
-                    print("Publisher diagnostic",host,exc.code,exc.headers.get("Content-Type"),"server",exc.headers.get("Server"),"body",raw[:500],flush=True)
-            token_url=os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
-            query=urllib.parse.urlencode({"audience":"https://www.circletool.pro/api/signals/publish"})
-            token_request=urllib.request.Request(token_url+("&" if "?" in token_url else "?")+query,headers={"Authorization":"Bearer "+os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
-            with urllib.request.urlopen(token_request,timeout=10) as response:
-                oidc=json.load(response)["value"]
-            url="https://www.circletool.pro/api/signals/publish"
-            for label,headers in (("no-auth",{}),("invalid-auth",{"Authorization":"Bearer deliberately-invalid"}),("github-oidc",{"Authorization":"Bearer "+oidc})):
-                request=urllib.request.Request(url,data=b"{}",headers={"Content-Type":"application/json",**headers},method="POST")
-                try:
-                    with urllib.request.urlopen(request,timeout=12) as response:
-                        print("POST diagnostic",label,response.status,response.headers.get("Content-Type"),flush=True)
-                except urllib.error.HTTPError as exc:
-                    raw=exc.read(500).decode("utf-8",errors="replace").replace(oidc,"[redacted]")
-                    print("POST diagnostic",label,exc.code,exc.headers.get("Content-Type"),"server",exc.headers.get("Server"),"body",raw[:300],flush=True)
-            print("Diagnostic only: no signal posted.")
-            return
         age=time.time()-float(request.get('requested_at',0))
         if not isinstance(request_id,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,32}',request_id) or not -30<=age<=300:
             raise RuntimeError('Manual request is absent, invalid or stale; no post.')
@@ -159,8 +134,8 @@ async def main():
           "entryDigit":0,"duration":1,"issuedAt":int(now.timestamp()*1000),"expiresAt":int(end.timestamp()*1000),
           "sample":hold[0],"hits":hold[1],"trainingSample":train[0],"trainingHits":train[1],
           "confidence":confidence,"ask":ask,"payout":payout}
-    request=urllib.request.Request("https://circletool-production.kenotis515.chatgpt.site/api/signals/publish",data=json.dumps(body).encode(),
-                                  headers={"Content-Type":"application/json","Authorization":"Bearer "+key},method="POST")
+    request=urllib.request.Request("https://www.circletool.pro/api/signals/publish",data=json.dumps(body).encode(),
+                                  headers={"Content-Type":"application/json","X-Circletool-Publisher-OIDC":key},method="POST")
     try:
         with urllib.request.urlopen(request,timeout=20) as response:
             data=json.load(response)
