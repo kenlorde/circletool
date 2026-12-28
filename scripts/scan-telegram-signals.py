@@ -97,6 +97,17 @@ async def main():
         with open('signal-requests/current.json',encoding='utf-8') as f:
             request=json.load(f)
         request_id=request.get('id')
+        if request.get("diagnostic") is True:
+            for host in ("https://www.circletool.pro", "https://circletool-production.kenotis515.chatgpt.site"):
+                url=host+"/api/signals/resolve?token=invalid"
+                try:
+                    with urllib.request.urlopen(url,timeout=12) as response:
+                        print("Publisher diagnostic",host,response.status,response.headers.get("Content-Type"),flush=True)
+                except urllib.error.HTTPError as exc:
+                    raw=exc.read(600).decode("utf-8",errors="replace")
+                    print("Publisher diagnostic",host,exc.code,exc.headers.get("Content-Type"),"server",exc.headers.get("Server"),"body",raw[:500],flush=True)
+            print("Diagnostic only: no signal posted.")
+            return
         age=time.time()-float(request.get('requested_at',0))
         if not isinstance(request_id,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,32}',request_id) or not -30<=age<=300:
             raise RuntimeError('Manual request is absent, invalid or stale; no post.')
