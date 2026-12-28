@@ -130,7 +130,7 @@ async def main():
           "sample":hold[0],"hits":hold[1],"trainingSample":train[0],"trainingHits":train[1],
           "confidence":confidence,"ask":ask,"payout":payout}
     request=urllib.request.Request("https://www.circletool.pro/api/signals/publish",data=json.dumps(body).encode(),
-                                  headers={"Content-Type":"application/json","Authorization":"Bearer "+key},method="POST")
+                                  headers={"Content-Type":"application/json","X-Circletool-Publisher-OIDC":key},method="POST")
     try:
         with urllib.request.urlopen(request,timeout=20) as response:
             data=json.load(response)

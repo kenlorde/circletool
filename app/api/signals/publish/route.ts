@@ -8,7 +8,11 @@ export async function POST(request:NextRequest) {
   const secret=process.env.SIGNAL_SIGNING_SECRET, bot=process.env.TELEGRAM_SIGNAL_BOT_TOKEN;
   const channel=process.env.TELEGRAM_SIGNAL_CHANNEL ?? '@derivcapitalcommunity';
   if (!secret || !bot) return respond({error:'Publishing not configured.'},503);
-  if (!(await verifyScheduledPublisher(request.headers.get('authorization') ?? ''))) return respond({error:'Unauthorized'},401);
+  // The dedicated publisher header carries the same short-lived GitHub OIDC JWT.
+  // Keep normal Authorization support for existing callers; verify both identically.
+  const publisherToken=request.headers.get('x-circletool-publisher-oidc');
+  const auth=publisherToken ? 'Bearer '+publisherToken : (request.headers.get('authorization') ?? '');
+  if (!(await verifyScheduledPublisher(auth))) return respond({error:'Unauthorized'},401);
   let raw:unknown; try { raw=await request.json(); } catch { return respond({error:'Invalid JSON'},400); }
   const signal=parseSignal(raw), now=Date.now();
   if (!signal || signal.issuedAt>now+30000 || signal.expiresAt<=now) return respond({error:'Invalid or expired scan payload'},400);
