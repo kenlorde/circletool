@@ -134,7 +134,7 @@ async def main():
           "entryDigit":0,"duration":1,"issuedAt":int(now.timestamp()*1000),"expiresAt":int(end.timestamp()*1000),
           "sample":hold[0],"hits":hold[1],"trainingSample":train[0],"trainingHits":train[1],
           "confidence":confidence,"ask":ask,"payout":payout}
-    request=urllib.request.Request("https://www.circletool.pro/api/signals/publish",data=json.dumps(body).encode(),
+    request=urllib.request.Request("https://circletool-production.kenotis515.chatgpt.site/api/signals/publish",data=json.dumps(body).encode(),
                                   headers={"Content-Type":"application/json","Authorization":"Bearer "+key},method="POST")
     try:
         with urllib.request.urlopen(request,timeout=20) as response:
