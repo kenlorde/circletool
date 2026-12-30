@@ -340,7 +340,7 @@ export function useAuth(): UseAuthReturn {
       cleanupUrl(getAuthConfig().redirectUri);
       setError('Your session could not be restored. Please log in again.');
       setAuthState('unauthenticated');
-    }, 25000);
+    }, 50000);
     return () => clearTimeout(timer);
   }, [authState]);
 
